@@ -3,6 +3,11 @@ import { useEffect } from "react";
 
 import bodyMarkup from "@/legacy/bluzor-body.html?raw";
 import engineSource from "@/legacy/bluzor-engine.js?raw";
+import verifiedAsset from "@/assets/verified.png.asset.json";
+import hoverSound from "@/assets/ui_hover.mp3.asset.json";
+import clickSound from "@/assets/ui_click.mp3.asset.json";
+
+const pageMarkup = bodyMarkup.replace("__BLUZOR_VERIFIED_SRC__", verifiedAsset.url);
 
 const TITLE = "Bluzor — Roblox & Discord Community Manager";
 const DESCRIPTION =
@@ -25,6 +30,7 @@ export const Route = createFileRoute("/")({
 declare global {
   interface Window {
     __bluzorEngineLoaded?: boolean;
+    __bluzorSounds?: { hover: string; click: string };
   }
 }
 
@@ -34,10 +40,11 @@ function Index() {
     // their global functions. It must only run once per page load.
     if (window.__bluzorEngineLoaded) return;
     window.__bluzorEngineLoaded = true;
+    window.__bluzorSounds = { hover: hoverSound.url, click: clickSound.url };
     const script = document.createElement("script");
     script.textContent = engineSource;
     document.body.appendChild(script);
   }, []);
 
-  return <div className="contents" dangerouslySetInnerHTML={{ __html: bodyMarkup }} />;
+  return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;
 }

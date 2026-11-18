@@ -390,14 +390,14 @@
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         document.getElementById("last-updated-label").textContent = `Synced ${now}`;
         statusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        statusText.textContent = "Live Roblox & Discord APIs Connected • Auto-refreshing every 30s";
+        statusText.textContent = "Live Roblox & Discord APIs Connected • Auto-refreshing every 10s";
 
         if (showFeedback) {
           showToast("Live Telemetry Updated", `Refreshed live CCU, visits, votes & Discord counts for ${trackedGames.length} game(s).`);
         }
       } catch (err) {
         statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
-        statusText.textContent = "Cached Telemetry Active (Retrying in 30s)";
+        statusText.textContent = "Cached Telemetry Active (Retrying in 10s)";
         if (showFeedback) {
           showToast("API Notice", "Could not reach API proxy right now; displaying cached stats.");
         }
@@ -1250,11 +1250,58 @@
     // -------------------------------------------------------------------------
     // BOOTSTRAP & AUTO-REFRESH LOOP
     // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // BUTTON SOUNDS (hover + click)
+    // -------------------------------------------------------------------------
+    function initUiSounds() {
+      const sources = window.__bluzorSounds || {};
+      if (!sources.hover || !sources.click) return;
+      const makePool = (src, volume) => {
+        const pool = Array.from({ length: 4 }, () => {
+          const a = new Audio(src);
+          a.preload = "auto";
+          a.volume = volume;
+          return a;
+        });
+        let i = 0;
+        return () => {
+          const a = pool[i];
+          i = (i + 1) % pool.length;
+          try {
+            a.currentTime = 0;
+            const p = a.play();
+            if (p && p.catch) p.catch(() => {});
+          } catch (e) {}
+        };
+      };
+      const playHover = makePool(sources.hover, 0.35);
+      const playClick = makePool(sources.click, 0.55);
+      const selector = 'a, button, [onclick], [role="button"], select, input[type="checkbox"], input[type="submit"]';
+      let lastHovered = null;
+
+      document.addEventListener("mouseover", (e) => {
+        const target = e.target.closest && e.target.closest(selector);
+        if (!target || target === lastHovered || target.disabled) return;
+        lastHovered = target;
+        playHover();
+      });
+      document.addEventListener("mouseout", (e) => {
+        const target = e.target.closest && e.target.closest(selector);
+        if (target && target === lastHovered && !target.contains(e.relatedTarget)) lastHovered = null;
+      });
+      document.addEventListener("click", (e) => {
+        const target = e.target.closest && e.target.closest(selector);
+        if (!target || target.disabled) return;
+        playClick();
+      }, true);
+    }
+
     function bootBluzorPortfolio() {
       document.getElementById("year").textContent = new Date().getFullYear();
       syncOwnerLockUI();
       initAmbientCanvas();
       initScrollReveals();
+      initUiSounds();
       renderGamesGrid();
 
       if (trackedGames.length > 0) {
@@ -1265,7 +1312,7 @@
         if (trackedGames.length > 0 && !document.hidden) {
           refreshAllTrackedGames(false);
         }
-      }, 30000);
+      }, 10000);
     }
 
     // Runs right away when the page has already finished loading (React mounts after "load").

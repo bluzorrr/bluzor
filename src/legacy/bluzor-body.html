@@ -9,9 +9,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <!-- Brand Mark -->
       <a href="#" class="flex items-center gap-3 group">
-        <div class="w-8 h-8 rounded-lg bg-crimson-600 flex items-center justify-center font-mono font-bold text-xs text-white tracking-tighter group-hover:bg-crimson-500 group-hover:scale-105 transition-all duration-300 shadow-lg shadow-crimson-600/30">
-          Dev
-        </div>
+        <img src="__BLUZOR_VERIFIED_SRC__" alt="Verified" class="w-8 h-8 object-contain group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 drop-shadow-lg" />
         <span class="font-display font-bold text-lg tracking-tight text-white">
           Bluzor<span class="text-crimson-500">Dev</span>
         </span>
@@ -44,19 +42,29 @@
           <span>bluzor.</span>
           <i class="fa-regular fa-copy text-zinc-400 ml-0.5"></i>
         </button>
+
+        <!-- Phone Menu Toggle -->
+        <button id="mobile-nav-toggle" type="button" onclick="document.getElementById('mobile-nav').classList.toggle('hidden'); this.querySelector('i').classList.toggle('fa-bars'); this.querySelector('i').classList.toggle('fa-xmark');" class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface/80 hover:bg-elevated border border-white/10 text-zinc-300 transition-all active:scale-95" aria-label="Open menu">
+          <i class="fa-solid fa-bars text-sm"></i>
+        </button>
       </div>
     </div>
+
+    <!-- Phone Menu Panel -->
+    <nav id="mobile-nav" class="hidden md:hidden border-t border-white/[0.08] bg-base/95 backdrop-blur-xl" onclick="if (event.target.closest('a')) { this.classList.add('hidden'); const i = document.querySelector('#mobile-nav-toggle i'); i.classList.add('fa-bars'); i.classList.remove('fa-xmark'); }">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col text-sm font-medium text-zinc-300">
+        <a href="#games" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors">Tracked Games <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
+        <a href="#my-games" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors">My Projects <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
+        <a href="#operations" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors">Discord &amp; Ops <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
+        <a href="#contact" class="flex items-center justify-between py-3 hover:text-white transition-colors">Contact <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
+      </div>
+    </nav>
   </header>
 
   <!-- HERO SECTION -->
   <section class="relative z-10 pt-14 pb-18 sm:pt-20 sm:pb-22 border-b border-white/[0.08]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="max-w-3xl">
-        <!-- Live Telemetry Kicker -->
-        <div class="hero-anim hero-delay-1 inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-crimson-950/70 border border-crimson-600/40 text-crimson-400 font-mono text-xs mb-6 shadow-sm shadow-crimson-600/10">
-          <span class="w-2 h-2 rounded-full bg-crimson-500 animate-ping"></span>
-        </div>
-
         <h1 class="hero-anim hero-delay-2 font-display font-bold text-4xl sm:text-6xl tracking-tight text-white leading-[1.05] mb-6">
           Roblox &amp; Discord <br />
           <span class="text-transparent bg-clip-text bg-gradient-to-r from-crimson-400 via-crimson-500 to-red-600">Community Manager.</span>
@@ -67,20 +75,20 @@
         </p>
 
         <!-- Primary Actions -->
-        <div class="hero-anim hero-delay-4 flex flex-wrap items-center gap-3.5 mb-14">
-          <a href="#games" class="btn-glow inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25">
+        <div class="hero-anim hero-delay-4 flex flex-wrap items-center gap-3 sm:gap-3.5 mb-10 sm:mb-14">
+          <a href="#games" class="btn-glow flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25">
             <span>View All Games</span>
             <i class="fa-solid fa-arrow-down text-xs"></i>
           </a>
-          <a href="#my-games" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 hover:border-crimson-500/40 text-zinc-200 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+          <a href="#my-games" class="flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 hover:border-crimson-500/40 text-zinc-200 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
             <i class="fa-solid fa-code text-crimson-500"></i>
             <span>My Projects</span>
           </a>
-          <button onclick="openAddGameModal('managed')" class="owner-only inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-crimson-500/40 hover:border-crimson-500 text-zinc-100 font-semibold text-sm transition-all active:scale-95">
+          <button onclick="openAddGameModal('managed')" class="owner-only w-full sm:w-auto justify-center inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-crimson-500/40 hover:border-crimson-500 text-zinc-100 font-semibold text-sm transition-all active:scale-95">
             <i class="fa-solid fa-plus text-crimson-500"></i>
             <span>Add Roblox Game</span>
           </button>
-          <button onclick="copyDiscordHandle()" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 text-zinc-300 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+          <button onclick="copyDiscordHandle()" class="w-full sm:w-auto justify-center inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 text-zinc-300 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
             <i class="fa-brands fa-discord text-crimson-500"></i>
             <span>bluzor.</span>
           </button>
@@ -88,31 +96,31 @@
       </div>
 
       <!-- Aggregate Portfolio Metrics Bar (Dynamically updated from live Roblox & Discord APIs) -->
-      <div class="hero-anim hero-delay-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/[0.1] border border-white/[0.1] rounded-xl overflow-hidden shadow-2xl">
-        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+      <div class="hero-anim hero-delay-5 grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/[0.1] border border-white/[0.1] rounded-xl overflow-hidden shadow-2xl">
+        <div class="bg-surface/95 backdrop-blur-sm p-4 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
           <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Visits Contributed</div>
-          <div id="agg-visits" class="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">1+</div>
+          <div id="agg-visits" class="font-display font-bold text-xl sm:text-3xl text-white tracking-tight break-all">1+</div>
           <div id="agg-visits-sub" class="font-mono text-xs text-crimson-400 mt-1">Career Baseline &bull; Connect Games</div>
         </div>
-        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+        <div class="bg-surface/95 backdrop-blur-sm p-4 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
           <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Live Current CCU</div>
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <div id="agg-current-ccu" class="font-display font-bold text-2xl sm:text-3xl text-emerald-400">0</div>
+            <div id="agg-current-ccu" class="font-display font-bold text-xl sm:text-3xl text-emerald-400">0</div>
           </div>
           <div id="agg-peak-ccu-sub" class="font-mono text-xs text-zinc-300 mt-1">Recorded Peak: 0</div>
         </div>
-        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+        <div class="bg-surface/95 backdrop-blur-sm p-4 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
           <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Discord Members</div>
           <div class="flex items-center gap-2">
             <i class="fa-brands fa-discord text-indigo-400 text-xl"></i>
-            <div id="agg-discord-members" class="font-display font-bold text-2xl sm:text-3xl text-white">0</div>
+            <div id="agg-discord-members" class="font-display font-bold text-xl sm:text-3xl text-white">0</div>
           </div>
           <div id="agg-discord-online" class="font-mono text-xs text-emerald-400 mt-1">0 Online Across Servers</div>
         </div>
-        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+        <div class="bg-surface/95 backdrop-blur-sm p-4 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
           <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Avg Approval Ratio</div>
-          <div id="agg-like-ratio" class="font-display font-bold text-2xl sm:text-3xl text-white">—</div>
+          <div id="agg-like-ratio" class="font-display font-bold text-xl sm:text-3xl text-white">—</div>
           <div id="agg-games-count" class="font-mono text-xs text-crimson-400 mt-1">0 Games Tracked</div>
         </div>
       </div>
@@ -120,7 +128,7 @@
   </section>
 
   <!-- MANAGED ROBLOX GAMES SECTION (LIVE API TRACKER) -->
-  <section id="games" class="relative z-10 py-20 sm:py-24 border-b border-white/[0.08]">
+  <section id="games" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       
       <!-- Section Header + Live Controls -->
@@ -201,7 +209,7 @@
   </section>
 
   <!-- MY GAMES SECTION (PERSONAL PROJECTS & DEVELOPED GAMES) -->
-  <section id="my-games" class="relative z-10 py-20 sm:py-24 border-b border-white/[0.08] bg-gradient-to-b from-transparent via-crimson-950/[0.07] to-transparent">
+  <section id="my-games" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08] bg-gradient-to-b from-transparent via-crimson-950/[0.07] to-transparent">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       
       <!-- Section Header -->
@@ -254,7 +262,7 @@
   </section>
 
   <!-- DISCORD & COMMUNITY OPERATIONS SECTION -->
-  <section id="operations" class="relative z-10 py-20 sm:py-24 border-b border-white/[0.08]">
+  <section id="operations" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="reveal-up mb-12">
         <div class="font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">| EXPERIENCE</div>
@@ -319,13 +327,13 @@
   </section>
 
   <!-- CONTACT SECTION -->
-  <section id="contact" class="relative z-10 py-20 sm:py-24">
+  <section id="contact" class="relative z-10 py-14 sm:py-24">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="reveal-up bg-surface border border-crimson-600/40 rounded-2xl p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl relative overflow-hidden">
+      <div class="reveal-up bg-surface border border-crimson-600/40 rounded-2xl p-6 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl relative overflow-hidden">
         <div class="absolute -right-24 -top-24 w-72 h-72 bg-crimson-600/10 rounded-full blur-3xl pointer-events-none"></div>
         <div class="max-w-xl relative z-10">
           <div class="font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">| CONTACT</div>
-          <h2 class="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight mb-3">
+          <h2 class="font-display font-bold text-2xl sm:text-4xl text-white tracking-tight mb-3">
             Need a Community Manager for your Roblox game?
           </h2>
           <p class="text-white text-sm sm:text-[1rem]/6 leading-relaxed">
@@ -345,7 +353,7 @@
 
   <!-- FOOTER -->
   <footer class="relative z-10 border-t border-white/[0.08] py-8 text-xs font-mono text-zinc-500">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
       <div>&copy; <span id="year"></span> Bluzor | Roblox & Discord Community Management</div>
       <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-crimson-400 transition-colors">
         BACK TO TOP &uarr;

@@ -1,0 +1,6 @@
+# Roadmap
+- [x] Swap brand "Dev" box for verified badge image
+- [x] Remove empty red pill above hero heading
+- [x] Hover + click sounds on buttons/links
+- [x] Live data refresh every 10s
+- [x] Better on phones: tidy spacing and add a phone menu
