@@ -1,0 +1,1278 @@
+    const DISCORD_HANDLE = "bluzor.";
+    const STORAGE_KEY_GAMES = "bluzordev_tracked_games_v1.2";
+    const STORAGE_KEY_BASELINE = "bluzordev_visits_baseline_v1.2";
+    const STORAGE_KEY_OWNER_SESSION = "bluzordev_owner_session_v1";
+    const STORAGE_KEY_PASSCODE = "bluzordev_owner_passcode_v1";
+
+    // Default owner passcode (Change this or update via the Owner Save/Export modal)
+    let OWNER_PASSCODE = localStorage.getItem(STORAGE_KEY_PASSCODE) || "pancakesaregood67";
+
+    /**
+     * =========================================================================
+     * DEFAULT_TRACKED_GAMES
+     * Categories supported:
+     *   category: "managed"  -> Appears under "Managed Roblox Games"
+     *   category: "personal" -> Appears under "My Games"
+     * =========================================================================
+     */
+    const DEFAULT_TRACKED_GAMES = [];
+
+    const INITIAL_EMPTY_BASELINE = 450_000_000;
+    let legacyVisitsOffset = localStorage.getItem(STORAGE_KEY_BASELINE) !== null
+      ? Number(localStorage.getItem(STORAGE_KEY_BASELINE))
+      : 0;
+
+    // Active portfolio state
+    let trackedGames = loadGamesFromStorage();
+    let isOwnerUnlocked = sessionStorage.getItem(STORAGE_KEY_OWNER_SESSION) === "true";
+    let isEditMode = false;
+    let autoRefreshTimer = null;
+
+    // CORS-friendly Roblox API mirrors with automatic fallback
+    const ROBLOX_PROXIES = [
+      {
+        name: "RoProxy",
+        placeToUniverse: (placeId) => `https://apis.roproxy.com/universes/v1/places/${placeId}/universe`,
+        gamesInfo: (universeIds) => `https://games.roproxy.com/v1/games?universeIds=${universeIds}`,
+        gamesVotes: (universeIds) => `https://games.roproxy.com/v1/games/votes?universeIds=${universeIds}`,
+        gamesIcons: (universeIds) => `https://thumbnails.roproxy.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`,
+        gamesThumbnails: (universeIds) => `https://thumbnails.roproxy.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`
+      },
+      {
+        name: "CorsProxy",
+        placeToUniverse: (placeId) => `https://corsproxy.io/?${encodeURIComponent(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`)}`,
+        gamesInfo: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://games.roblox.com/v1/games?universeIds=${universeIds}`)}`,
+        gamesVotes: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://games.roblox.com/v1/games/votes?universeIds=${universeIds}`)}`,
+        gamesIcons: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
+        gamesThumbnails: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
+      },
+      {
+        name: "AllOrigins",
+        placeToUniverse: (placeId) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`)}`,
+        gamesInfo: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://games.roblox.com/v1/games?universeIds=${universeIds}`)}`,
+        gamesVotes: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://games.roblox.com/v1/games/votes?universeIds=${universeIds}`)}`,
+        gamesIcons: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
+        gamesThumbnails: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
+      },
+      {
+        name: "CodeTabs",
+        placeToUniverse: (placeId) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`)}`,
+        gamesInfo: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://games.roblox.com/v1/games?universeIds=${universeIds}`)}`,
+        gamesVotes: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://games.roblox.com/v1/games/votes?universeIds=${universeIds}`)}`,
+        gamesIcons: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
+        gamesThumbnails: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // OWNER LOCK & ACCESS CONTROL
+    // -------------------------------------------------------------------------
+    function syncOwnerLockUI() {
+      const lockIcon = document.getElementById("owner-lock-icon");
+      const lockLabel = document.getElementById("owner-lock-label");
+      const authBtn = document.getElementById("owner-auth-btn");
+
+      if (isOwnerUnlocked) {
+        document.body.classList.add("owner-unlocked");
+        lockIcon.className = "fa-solid fa-unlock text-[11px] text-emerald-400";
+        lockLabel.textContent = "Lock";
+        authBtn.classList.add("border-emerald-500/40", "text-emerald-300");
+        authBtn.title = "Lock Owner Controls";
+      } else {
+        document.body.classList.remove("owner-unlocked");
+        isEditMode = false;
+        lockIcon.className = "fa-solid fa-lock text-[11px] text-zinc-500";
+        lockLabel.textContent = "Owner";
+        authBtn.classList.remove("border-emerald-500/40", "text-emerald-300");
+        authBtn.title = "Unlock Owner Controls (Alt+L)";
+      }
+    }
+
+    function handleOwnerAuthClick() {
+      if (isOwnerUnlocked) {
+        isOwnerUnlocked = false;
+        isEditMode = false;
+        sessionStorage.removeItem(STORAGE_KEY_OWNER_SESSION);
+        syncOwnerLockUI();
+        renderGamesGrid();
+        showToast("Portfolio Locked", "Admin controls are now hidden (Public Visitor View).");
+      } else {
+        document.getElementById("owner-passcode-input").value = "";
+        document.getElementById("owner-auth-modal").classList.add("open");
+        document.body.style.overflow = "hidden";
+        setTimeout(() => document.getElementById("owner-passcode-input").focus(), 100);
+      }
+    }
+
+    function closeOwnerAuthModal() {
+      document.getElementById("owner-auth-modal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function submitOwnerPasscode(e) {
+      e.preventDefault();
+      const entered = document.getElementById("owner-passcode-input").value;
+      if (entered === OWNER_PASSCODE) {
+        isOwnerUnlocked = true;
+        sessionStorage.setItem(STORAGE_KEY_OWNER_SESSION, "true");
+        closeOwnerAuthModal();
+        syncOwnerLockUI();
+        renderGamesGrid();
+        showToast("Owner Mode Unlocked", "You can now add, edit, and organize games.");
+      } else {
+        showToast("Access Denied", "Incorrect owner passcode.");
+        document.getElementById("owner-passcode-input").value = "";
+        document.getElementById("owner-passcode-input").focus();
+      }
+    }
+
+    function updateOwnerPasscode() {
+      if (!isOwnerUnlocked) return;
+      const next = document.getElementById("new-passcode-input").value.trim();
+      if (next.length < 4) {
+        showToast("Passcode Too Short", "Use at least 4 characters.");
+        return;
+      }
+      OWNER_PASSCODE = next;
+      localStorage.setItem(STORAGE_KEY_PASSCODE, next);
+      document.getElementById("new-passcode-input").value = "";
+      showToast("Passcode Updated", "New owner passcode saved. Download Ready HTML to embed it.");
+    }
+
+    function requireOwnerAccess() {
+      if (!isOwnerUnlocked) {
+        handleOwnerAuthClick();
+        return false;
+      }
+      return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // STORAGE & DATA PERSISTENCE
+    // -------------------------------------------------------------------------
+    function loadGamesFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_GAMES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.warn("Storage load failed:", e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_TRACKED_GAMES));
+    }
+
+    function saveGamesToStorage() {
+      if (!isOwnerUnlocked) return;
+      try {
+        localStorage.setItem(STORAGE_KEY_GAMES, JSON.stringify(trackedGames));
+      } catch (e) {
+        console.warn("Storage save failed:", e);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ROBLOX ID PARSER & MULTI-PROXY API FETCHER
+    // -------------------------------------------------------------------------
+    function extractNumericId(input) {
+      const cleaned = String(input || "").trim();
+      const urlMatch = cleaned.match(/roblox\.com\/games\/(\d+)/i);
+      if (urlMatch) return { id: urlMatch[1], isUrl: true };
+      const digitsMatch = cleaned.match(/^(\d+)$/);
+      if (digitsMatch) return { id: digitsMatch[1], isUrl: false };
+      const anyDigits = cleaned.match(/(\d{5,})/);
+      if (anyDigits) return { id: anyDigits[1], isUrl: false };
+      return null;
+    }
+
+    async function fetchWithFallback(endpointBuilder) {
+      let lastError = null;
+      for (const proxy of ROBLOX_PROXIES) {
+        try {
+          const res = await fetch(endpointBuilder(proxy));
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("All Roblox API proxies unreachable");
+    }
+
+    async function resolveToUniverseId(rawInput) {
+      const parsed = extractNumericId(rawInput);
+      if (!parsed) throw new Error("Please enter a valid Roblox Game URL, Place ID, or Universe ID.");
+
+      const candidateId = parsed.id;
+
+      try {
+        const placeRes = await fetchWithFallback((p) => p.placeToUniverse(candidateId));
+        if (placeRes && placeRes.universeId) {
+          return {
+            universeId: String(placeRes.universeId),
+            placeId: candidateId
+          };
+        }
+      } catch (_) {}
+
+      const gameCheck = await fetchWithFallback((p) => p.gamesInfo(candidateId));
+      if (gameCheck && Array.isArray(gameCheck.data) && gameCheck.data.length > 0) {
+        const found = gameCheck.data[0];
+        return {
+          universeId: String(found.id),
+          placeId: String(found.rootPlaceId || candidateId)
+        };
+      }
+
+      throw new Error("Could not find a Roblox game matching that URL or ID.");
+    }
+
+    async function fetchBatchRobloxTelemetry(universeIds) {
+      if (!universeIds || universeIds.length === 0) return {};
+      const joined = universeIds.join(",");
+
+      const [gamesJson, votesJson, iconsJson, thumbsJson] = await Promise.all([
+        fetchWithFallback((p) => p.gamesInfo(joined)),
+        fetchWithFallback((p) => p.gamesVotes(joined)).catch(() => ({ data: [] })),
+        fetchWithFallback((p) => p.gamesIcons(joined)).catch(() => ({ data: [] })),
+        fetchWithFallback((p) => p.gamesThumbnails(joined)).catch(() => ({ data: [] }))
+      ]);
+
+      const telemetryMap = {};
+
+      (gamesJson.data || []).forEach((g) => {
+        const uid = String(g.id);
+        telemetryMap[uid] = {
+          universeId: uid,
+          rootPlaceId: String(g.rootPlaceId || ""),
+          name: g.name || "Untitled Roblox Experience",
+          description: g.description || "",
+          creatorName: g.creator?.name || "Roblox Creator",
+          playing: Number(g.playing || 0),
+          visits: Number(g.visits || 0),
+          favorites: Number(g.favoritedCount || 0),
+          maxPlayers: Number(g.maxPlayers || 0),
+          upVotes: 0,
+          downVotes: 0,
+          iconUrl: "",
+          thumbnailUrl: ""
+        };
+      });
+
+      (votesJson.data || []).forEach((v) => {
+        const uid = String(v.id);
+        if (telemetryMap[uid]) {
+          telemetryMap[uid].upVotes = Number(v.upVotes || 0);
+          telemetryMap[uid].downVotes = Number(v.downVotes || 0);
+          telemetryMap[uid].votesFetched = true;
+        }
+      });
+
+      (iconsJson.data || []).forEach((ic) => {
+        const uid = String(ic.targetId);
+        if (telemetryMap[uid] && ic.imageUrl) {
+          telemetryMap[uid].iconUrl = ic.imageUrl;
+        }
+      });
+
+      (thumbsJson.data || []).forEach((th) => {
+        const uid = String(th.universeId);
+        if (telemetryMap[uid] && Array.isArray(th.thumbnails) && th.thumbnails[0]?.imageUrl) {
+          telemetryMap[uid].thumbnailUrl = th.thumbnails[0].imageUrl;
+        }
+      });
+
+      return telemetryMap;
+    }
+
+    // -------------------------------------------------------------------------
+    // LIVE DISCORD INVITE API TRACKER
+    // -------------------------------------------------------------------------
+    function parseDiscordInviteInput(rawInput) {
+      const cleaned = String(rawInput || "").trim();
+      if (!cleaned) return { code: "", url: "" };
+      const match = cleaned.match(/(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)([a-zA-Z0-9-]+)/i);
+      if (match) {
+        return { code: match[1], url: `https://discord.gg/${match[1]}` };
+      }
+      if (/^[a-zA-Z0-9-]{2,32}$/.test(cleaned)) {
+        return { code: cleaned, url: `https://discord.gg/${cleaned}` };
+      }
+      return { code: "", url: cleaned };
+    }
+
+    async function fetchDiscordInviteCounts(rawDiscordInput) {
+      const parsed = parseDiscordInviteInput(rawDiscordInput);
+      if (!parsed.code) return null;
+
+      const directUrl = `https://discord.com/api/v9/invites/${encodeURIComponent(parsed.code)}?with_counts=true&with_expiration=true`;
+      const endpoints = [
+        directUrl,
+        `https://corsproxy.io/?${encodeURIComponent(directUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`
+      ];
+
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(endpoint);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && typeof data.approximate_member_count === "number") {
+            return {
+              inviteCode: parsed.code,
+              inviteUrl: parsed.url,
+              guildName: data.guild?.name || "",
+              memberCount: Number(data.approximate_member_count || 0),
+              onlineCount: Number(data.approximate_presence_count || 0)
+            };
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function refreshAllTrackedGames(showFeedback = false) {
+      const syncIcon = document.getElementById("sync-icon");
+      const syncLabel = document.getElementById("sync-label");
+      const statusDot = document.getElementById("telemetry-status-dot");
+      const statusText = document.getElementById("telemetry-status-text");
+
+      if (trackedGames.length === 0) {
+        renderGamesGrid();
+        return;
+      }
+
+      syncIcon.classList.add("fa-spin");
+      syncLabel.textContent = "Syncing...";
+
+      try {
+        const universeIds = [...new Set(trackedGames.map((g) => String(g.universeId)))];
+        const liveMap = await fetchBatchRobloxTelemetry(universeIds);
+
+        await Promise.all(trackedGames.map(async (game) => {
+          const live = liveMap[String(game.universeId)];
+          if (live) {
+            game.name = live.name;
+            game.description = live.description;
+            game.creatorName = live.creatorName;
+            game.rootPlaceId = live.rootPlaceId || game.placeId;
+            game.currentCCU = live.playing;
+            game.visits = live.visits;
+            game.favorites = live.favorites;
+            if (live.votesFetched) {
+              game.upVotes = live.upVotes;
+              game.downVotes = live.downVotes;
+            }
+            if (live.iconUrl) game.iconUrl = live.iconUrl;
+            if (live.thumbnailUrl) game.thumbnailUrl = live.thumbnailUrl;
+
+            const storedPeak = Number(game.peakCCU || 0);
+            const manualPeak = Number(game.manualPeakCcu || 0);
+            game.peakCCU = Math.max(storedPeak, manualPeak, live.playing);
+          }
+
+          if (game.discordUrl || game.discordInviteCode) {
+            const discordStats = await fetchDiscordInviteCounts(game.discordInviteCode || game.discordUrl);
+            if (discordStats) {
+              game.discordInviteCode = discordStats.inviteCode;
+              game.discordUrl = discordStats.inviteUrl;
+              game.discordLiveMembers = discordStats.memberCount;
+              game.discordLiveOnline = discordStats.onlineCount;
+              game.discordGuildName = discordStats.guildName;
+            }
+          }
+        }));
+
+        saveGamesToStorage();
+        renderGamesGrid();
+
+        const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById("last-updated-label").textContent = `Synced ${now}`;
+        statusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        statusText.textContent = "Live Roblox & Discord APIs Connected • Auto-refreshing every 30s";
+
+        if (showFeedback) {
+          showToast("Live Telemetry Updated", `Refreshed live CCU, visits, votes & Discord counts for ${trackedGames.length} game(s).`);
+        }
+      } catch (err) {
+        statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
+        statusText.textContent = "Cached Telemetry Active (Retrying in 30s)";
+        if (showFeedback) {
+          showToast("API Notice", "Could not reach API proxy right now; displaying cached stats.");
+        }
+      } finally {
+        syncIcon.classList.remove("fa-spin");
+        syncLabel.textContent = "Refresh Live Data";
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // FORMATTING HELPERS
+    // -------------------------------------------------------------------------
+    function formatCompactNumber(num) {
+      const n = Number(num || 0);
+      if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(2).replace(/\.00$/, '') + 'B';
+      if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return n.toLocaleString('en-US');
+    }
+
+    function calculateLikeRatio(likes, dislikes) {
+      const l = Number(likes || 0);
+      const d = Number(dislikes || 0);
+      const total = l + d;
+      if (total <= 0) return null;
+      return Number(((l / total) * 100).toFixed(1));
+    }
+
+    function parseMemberCountNumber(game) {
+      if (typeof game.discordLiveMembers === "number" && game.discordLiveMembers > 0) {
+        return game.discordLiveMembers;
+      }
+      const raw = String(game.discordMembers || "").replace(/,/g, "").trim();
+      const match = raw.match(/([\d.]+)\s*([kKmM]?)/);
+      if (!match) return 0;
+      let val = parseFloat(match[1]);
+      if (isNaN(val)) return 0;
+      const suffix = match[2].toLowerCase();
+      if (suffix === "k") val *= 1_000;
+      if (suffix === "m") val *= 1_000_000;
+      return Math.round(val);
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER MANAGED GAMES & MY GAMES GRIDS
+    // -------------------------------------------------------------------------
+    function buildGameCardElement(game, globalIndex, categoryList, localIndex) {
+      const ratioVal = calculateLikeRatio(game.upVotes, game.downVotes);
+      const ratioText = ratioVal !== null ? `${ratioVal}%` : "N/A";
+      const ratioColorClass = ratioVal === null
+        ? "text-zinc-300"
+        : ratioVal >= 85
+          ? "text-emerald-400"
+          : ratioVal >= 70
+            ? "text-amber-400"
+            : "text-crimson-400";
+
+      const currentCCU = Number(game.currentCCU || 0);
+      const peakCCU = Math.max(Number(game.peakCCU || 0), currentCCU);
+      const visits = Number(game.visits || 0);
+
+      const hasLiveDiscord = typeof game.discordLiveMembers === "number" && game.discordLiveMembers > 0;
+      const discordBadgeText = hasLiveDiscord
+        ? `${game.discordLiveMembers.toLocaleString('en-US')} Members (${(game.discordLiveOnline || 0).toLocaleString('en-US')} online)`
+        : (game.discordMembers ? `${game.discordMembers} Members` : `Universe #${game.universeId}`);
+
+      const card = document.createElement("article");
+      card.className = "game-card rounded-xl overflow-hidden cursor-pointer group flex flex-col justify-between relative text-slate-50";
+      card.style.animation = `heroFadeUp 0.6s var(--ease-out-expo) ${Math.min(localIndex * 0.08, 0.4)}s both`;
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `Inspect live stats for ${game.name}`);
+
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-card-action]")) return;
+        openGameModal(globalIndex);
+      });
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openGameModal(globalIndex);
+        }
+      });
+
+      const bannerImg = game.thumbnailUrl
+        ? `<img src="${game.thumbnailUrl}" alt="${game.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" onerror="this.style.display='none'" />`
+        : "";
+
+      const iconHtml = game.iconUrl
+        ? `<img src="${game.iconUrl}" alt="${game.name} Icon" class="w-14 h-14 rounded-xl border border-white/20 bg-base object-cover shadow-lg shrink-0 group-hover:scale-105 transition-transform duration-300" />`
+        : `<div class="w-14 h-14 rounded-xl border border-crimson-500/40 bg-crimson-950/70 flex items-center justify-center font-display font-bold text-lg text-crimson-400 shrink-0">${(game.name || "G").slice(0, 2).toUpperCase()}</div>`;
+
+      const editControlsHtml = (isOwnerUnlocked && isEditMode)
+        ? `<div data-card-action="true" class="px-4 py-2.5 bg-crimson-950/90 border-b border-crimson-500/40 flex items-center justify-between gap-2 text-xs font-mono">
+             <span class="text-crimson-200">ID: ${game.universeId}</span>
+             <div class="flex items-center gap-1.5">
+               <button type="button" onclick="moveGame(${globalIndex}, -1)" ${localIndex === 0 ? 'disabled' : ''} class="px-2 py-1 rounded bg-base/90 hover:bg-base disabled:opacity-30 text-white" title="Move Up">&uarr;</button>
+               <button type="button" onclick="moveGame(${globalIndex}, 1)" ${localIndex === categoryList.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded bg-base/90 hover:bg-base disabled:opacity-30 text-white" title="Move Down">&darr;</button>
+               <button type="button" onclick="openEditGameModal(${globalIndex})" class="px-2.5 py-1 rounded bg-base/90 hover:bg-crimson-600 text-white">Edit</button>
+               <button type="button" onclick="removeTrackedGame(${globalIndex})" class="px-2.5 py-1 rounded bg-red-950 hover:bg-red-600 text-red-100">Remove</button>
+             </div>
+           </div>`
+        : "";
+
+      const firstHighlight = (game.highlights && game.highlights[0])
+        ? game.highlights[0]
+        : (game.description || "Click to inspect full Roblox telemetry and community management stats.");
+
+      card.innerHTML = `
+        <div>
+          ${editControlsHtml}
+          <!-- Wide 16:9 Thumbnail Banner -->
+          <div class="relative h-44 overflow-hidden border-b border-white/[0.1] bg-gradient-to-br from-crimson-950/70 via-zinc-900 to-base">
+            ${bannerImg}
+            <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/35 to-black/25"></div>
+
+            <!-- Top Badges -->
+            <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded bg-base/90 border border-white/15 font-mono text-[11px] text-zinc-200 truncate max-w-[55%]">
+                By ${game.creatorName || "Roblox Studio"}
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-base/90 border border-emerald-500/40 font-mono text-[11px] text-emerald-400 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                ${currentCCU.toLocaleString('en-US')} CCU
+              </span>
+            </div>
+
+            <!-- Bottom Icon + Title Overlay -->
+            <div class="absolute bottom-3.5 left-4 right-4 flex items-end gap-3.5">
+              ${iconHtml}
+              <div class="min-w-0 flex-1">
+                <div class="font-mono text-[11px] text-crimson-400 font-semibold truncate">${game.role || "Community Manager"}</div>
+                <h3 class="font-display font-bold text-xl sm:text-2xl text-white group-hover:text-crimson-400 transition-colors truncate">
+                  ${game.name}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Strip -->
+          <div class="grid grid-cols-3 divide-x divide-white/[0.1] border-b border-white/[0.1] bg-[#0e0e13]">
+            <div class="p-3.5">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Peak CCU</div>
+              <div class="font-mono font-bold text-sm sm:text-base text-white mt-0.5">${peakCCU.toLocaleString('en-US')}</div>
+            </div>
+            <div class="p-3.5">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Total Visits</div>
+              <div class="font-mono font-bold text-sm sm:text-base text-white mt-0.5">${formatCompactNumber(visits)}</div>
+            </div>
+            <div class="p-3.5">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Like Ratio</div>
+              <div class="font-mono font-bold text-sm sm:text-base ${ratioColorClass} mt-0.5">${ratioText}</div>
+            </div>
+          </div>
+
+          <!-- Summary Snippet -->
+          <div class="p-5">
+            <p class="text-sm text-zinc-300 line-clamp-2 leading-relaxed">
+              ${firstHighlight}
+            </p>
+          </div>
+        </div>
+
+        <!-- Card Footer Action -->
+        <div class="px-5 pb-5 pt-1 flex items-center justify-between gap-2 text-xs font-mono">
+          <span class="text-zinc-300 truncate">
+            <i class="fa-brands fa-discord ${hasLiveDiscord ? 'text-indigo-400' : 'text-zinc-400'} mr-1.5"></i>${discordBadgeText}
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-crimson-400 group-hover:translate-x-1 transition-transform font-semibold shrink-0">
+            <span>Inspect Stats</span>
+            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+          </span>
+        </div>
+      `;
+
+      return card;
+    }
+
+    function renderGamesGrid() {
+      const managedGrid = document.getElementById("games-grid");
+      const emptyManagedState = document.getElementById("empty-roster-state");
+
+      const myGamesGrid = document.getElementById("my-games-grid");
+      const emptyMyGamesState = document.getElementById("empty-my-games-state");
+
+      managedGrid.innerHTML = "";
+      myGamesGrid.innerHTML = "";
+
+      const managedEntries = [];
+      const personalEntries = [];
+
+      trackedGames.forEach((game, globalIndex) => {
+        if ((game.category || "managed") === "personal") {
+          personalEntries.push({ game, globalIndex });
+        } else {
+          managedEntries.push({ game, globalIndex });
+        }
+      });
+
+      // Render Managed Games
+      if (managedEntries.length === 0) {
+        managedGrid.classList.add("hidden");
+        emptyManagedState.classList.remove("hidden");
+      } else {
+        managedGrid.classList.remove("hidden");
+        emptyManagedState.classList.add("hidden");
+        managedEntries.forEach(({ game, globalIndex }, localIndex) => {
+          managedGrid.appendChild(buildGameCardElement(game, globalIndex, managedEntries, localIndex));
+        });
+      }
+
+      // Render My Games
+      if (personalEntries.length === 0) {
+        myGamesGrid.classList.add("hidden");
+        emptyMyGamesState.classList.remove("hidden");
+      } else {
+        myGamesGrid.classList.remove("hidden");
+        emptyMyGamesState.classList.add("hidden");
+        personalEntries.forEach(({ game, globalIndex }, localIndex) => {
+          myGamesGrid.appendChild(buildGameCardElement(game, globalIndex, personalEntries, localIndex));
+        });
+      }
+
+      attachCardSpotlightListeners();
+      updateAggregateHeroStats();
+    }
+
+    function updateAggregateHeroStats() {
+      const trackedVisitsSum = trackedGames.reduce((sum, g) => sum + Number(g.visits || 0), 0);
+      const totalCurrentCCU = trackedGames.reduce((sum, g) => sum + Number(g.currentCCU || 0), 0);
+      const highestPeakCCU = trackedGames.reduce((max, g) => Math.max(max, Number(g.peakCCU || 0), Number(g.currentCCU || 0)), 0);
+
+      const totalDiscordMembers = trackedGames.reduce((sum, g) => sum + parseMemberCountNumber(g), 0);
+      const totalDiscordOnline = trackedGames.reduce((sum, g) => sum + Number(g.discordLiveOnline || 0), 0);
+
+      if (trackedGames.length > 0) {
+        const exactContributed = trackedVisitsSum + Number(legacyVisitsOffset || 0);
+        document.getElementById("agg-visits").textContent = exactContributed.toLocaleString('en-US');
+        document.getElementById("agg-visits-sub").textContent = `${formatCompactNumber(exactContributed)} Across ${trackedGames.length} Connected ${trackedGames.length === 1 ? 'Game' : 'Games'}`;
+      } else {
+        document.getElementById("agg-visits").textContent = INITIAL_EMPTY_BASELINE.toLocaleString('en-US') + "+";
+        document.getElementById("agg-visits-sub").textContent = "Career Managed • Add Games to Live-Sum";
+      }
+
+      document.getElementById("agg-current-ccu").textContent = totalCurrentCCU.toLocaleString('en-US');
+      document.getElementById("agg-peak-ccu-sub").textContent = highestPeakCCU > 0
+        ? `Highest Peak: ${highestPeakCCU.toLocaleString('en-US')} CCU`
+        : "Recorded Peak: 0";
+
+      document.getElementById("agg-discord-members").textContent = totalDiscordMembers.toLocaleString('en-US');
+      document.getElementById("agg-discord-online").textContent = totalDiscordOnline > 0
+        ? `${totalDiscordOnline.toLocaleString('en-US')} Online Now`
+        : "Add Discord Invite to Track";
+
+      const validRatios = trackedGames
+        .map((g) => calculateLikeRatio(g.upVotes, g.downVotes))
+        .filter((r) => r !== null);
+
+      if (validRatios.length > 0) {
+        const avgRatio = (validRatios.reduce((a, b) => a + b, 0) / validRatios.length).toFixed(1);
+        document.getElementById("agg-like-ratio").textContent = `${avgRatio}%`;
+      } else {
+        document.getElementById("agg-like-ratio").textContent = "—";
+      }
+
+      document.getElementById("agg-games-count").textContent = `${trackedGames.length} ${trackedGames.length === 1 ? 'Game' : 'Games'} Tracked`;
+    }
+
+    // -------------------------------------------------------------------------
+    // ADD / EDIT / REMOVE TRACKED GAMES (OWNER PROTECTED)
+    // -------------------------------------------------------------------------
+    function toggleEditMode() {
+      if (!requireOwnerAccess()) return;
+      isEditMode = !isEditMode;
+      const btn = document.getElementById("edit-mode-toggle");
+      const label = document.getElementById("edit-mode-label");
+      const hint = document.getElementById("inline-edit-hint");
+
+      if (isEditMode) {
+        btn.classList.add("border-crimson-500", "bg-crimson-950/60", "text-white");
+        label.textContent = "Done Editing";
+        hint.textContent = "Exit Edit Mode";
+      } else {
+        btn.classList.remove("border-crimson-500", "bg-crimson-950/60", "text-white");
+        label.textContent = "Manage Games";
+        hint.textContent = "Edit / Reorder Roster";
+      }
+      renderGamesGrid();
+    }
+
+    function openAddGameModal(defaultCategory = "managed") {
+      if (!requireOwnerAccess()) return;
+
+      document.getElementById("add-modal-title").textContent =
+        defaultCategory === "personal" ? "Add Game to My Games" : "Add Managed Roblox Game";
+      document.getElementById("form-edit-index").value = "-1";
+      document.getElementById("form-category").value = defaultCategory;
+      document.getElementById("form-roblox-input").value = "";
+      document.getElementById("form-roblox-input").disabled = false;
+      
+      const roleInput = document.getElementById("form-role");
+      if (roleInput) {
+        roleInput.value = defaultCategory === "personal" ? "Creator & Lead Developer" : "Lead Community Manager";
+      }
+      
+      const peakInput = document.getElementById("form-peak-ccu");
+      if (peakInput) peakInput.value = "";
+      
+      document.getElementById("form-discord-members").value = "";
+      document.getElementById("form-discord-url").value = "";
+      document.getElementById("form-highlights").value = "";
+      document.getElementById("form-submit-btn").innerHTML = `<i class="fa-solid fa-satellite-dish"></i><span>Fetch Live Stats &amp; Add</span>`;
+
+      document.getElementById("add-game-modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function openEditGameModal(index) {
+      if (!requireOwnerAccess()) return;
+      const game = trackedGames[index];
+      if (!game) return;
+
+      closeGameModal();
+      document.getElementById("add-modal-title").textContent = `Edit: ${game.name}`;
+      document.getElementById("form-edit-index").value = String(index);
+      document.getElementById("form-category").value = game.category || "managed";
+      document.getElementById("form-roblox-input").value = game.rootPlaceId || game.universeId;
+      document.getElementById("form-roblox-input").disabled = true;
+      
+      const roleInput = document.getElementById("form-role");
+      if (roleInput) roleInput.value = game.role || "";
+      
+      const peakInput = document.getElementById("form-peak-ccu");
+      if (peakInput) peakInput.value = game.peakCCU || "";
+      
+      document.getElementById("form-discord-members").value = game.discordMembers || "";
+      document.getElementById("form-discord-url").value = game.discordUrl || game.discordInviteCode || "";
+      document.getElementById("form-highlights").value = (game.highlights || []).join("\n");
+      document.getElementById("form-submit-btn").innerHTML = `<i class="fa-solid fa-check"></i><span>Save Changes</span>`;
+
+      document.getElementById("add-game-modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeAddGameModal() {
+      document.getElementById("add-game-modal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    async function handleAddGameSubmit(e) {
+      e.preventDefault();
+      if (!requireOwnerAccess()) return;
+
+      const editIndex = Number(document.getElementById("form-edit-index").value);
+      const category = document.getElementById("form-category").value || "managed";
+      const rawInput = document.getElementById("form-roblox-input").value.trim();
+      
+      const roleInput = document.getElementById("form-role");
+      const role = roleInput ? roleInput.value.trim() : "Community Manager";
+      
+      const peakInput = document.getElementById("form-peak-ccu");
+      const manualPeak = peakInput ? Number(peakInput.value || 0) : 0;
+      
+      const discordMembers = document.getElementById("form-discord-members").value.trim();
+      const rawDiscordUrl = document.getElementById("form-discord-url").value.trim();
+      const parsedDiscord = parseDiscordInviteInput(rawDiscordUrl);
+      const highlights = document.getElementById("form-highlights").value
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      const submitBtn = document.getElementById("form-submit-btn");
+      const originalBtnHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Connecting to APIs...</span>`;
+
+      try {
+        const liveDiscord = parsedDiscord.code ? await fetchDiscordInviteCounts(parsedDiscord.code) : null;
+
+        if (editIndex >= 0 && trackedGames[editIndex]) {
+          const g = trackedGames[editIndex];
+          g.category = category;
+          g.role = role;
+          g.manualPeakCcu = manualPeak;
+          g.peakCCU = Math.max(manualPeak, Number(g.currentCCU || 0));
+          g.discordMembers = discordMembers;
+          g.discordUrl = liveDiscord ? liveDiscord.inviteUrl : parsedDiscord.url;
+          g.discordInviteCode = liveDiscord ? liveDiscord.inviteCode : parsedDiscord.code;
+          if (liveDiscord) {
+            g.discordLiveMembers = liveDiscord.memberCount;
+            g.discordLiveOnline = liveDiscord.onlineCount;
+            g.discordGuildName = liveDiscord.guildName;
+          } else if (!rawDiscordUrl) {
+            delete g.discordLiveMembers;
+            delete g.discordLiveOnline;
+          }
+          g.highlights = highlights;
+
+          saveGamesToStorage();
+          renderGamesGrid();
+          closeAddGameModal();
+          showToast("Updated Game", `Saved changes for ${g.name}.`);
+          return;
+        }
+
+        const resolved = await resolveToUniverseId(rawInput);
+
+        if (trackedGames.some((g) => String(g.universeId) === String(resolved.universeId))) {
+          throw new Error("That Roblox game is already in your portfolio.");
+        }
+
+        const liveMap = await fetchBatchRobloxTelemetry([resolved.universeId]);
+        const live = liveMap[resolved.universeId];
+        if (!live) throw new Error("Unable to fetch game telemetry from Roblox.");
+
+        const newGameEntry = {
+          category,
+          universeId: resolved.universeId,
+          placeId: resolved.placeId,
+          rootPlaceId: live.rootPlaceId || resolved.placeId,
+          name: live.name,
+          description: live.description,
+          creatorName: live.creatorName,
+          role,
+          currentCCU: live.playing,
+          manualPeakCcu: manualPeak,
+          peakCCU: Math.max(manualPeak, live.playing),
+          visits: live.visits,
+          favorites: live.favorites,
+          upVotes: live.upVotes,
+          downVotes: live.downVotes,
+          iconUrl: live.iconUrl,
+          thumbnailUrl: live.thumbnailUrl,
+          discordMembers,
+          discordUrl: liveDiscord ? liveDiscord.inviteUrl : parsedDiscord.url,
+          discordInviteCode: liveDiscord ? liveDiscord.inviteCode : parsedDiscord.code,
+          discordLiveMembers: liveDiscord ? liveDiscord.memberCount : null,
+          discordLiveOnline: liveDiscord ? liveDiscord.onlineCount : null,
+          discordGuildName: liveDiscord ? liveDiscord.guildName : "",
+          highlights
+        };
+
+        trackedGames.unshift(newGameEntry);
+        saveGamesToStorage();
+        renderGamesGrid();
+        closeAddGameModal();
+
+        document.getElementById("last-updated-label").textContent = `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        const sectionLabel = category === "personal" ? "My Games" : "Managed Roblox Games";
+        showToast("Roblox Game Connected", `Added "${live.name}" to ${sectionLabel}.`);
+      } catch (err) {
+        showToast("Could Not Add Game", err.message || "Verify the Roblox URL or ID and try again.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+    }
+
+    function removeTrackedGame(index) {
+      if (!requireOwnerAccess()) return;
+      const removed = trackedGames.splice(index, 1)[0];
+      saveGamesToStorage();
+      renderGamesGrid();
+      if (removed) {
+        showToast("Removed Game", `Removed "${removed.name}" from your portfolio.`);
+      }
+    }
+
+    function moveGame(index, direction) {
+      if (!requireOwnerAccess()) return;
+      const game = trackedGames[index];
+      if (!game) return;
+      const cat = game.category || "managed";
+
+      // Find adjacent game within the same category
+      let targetIndex = index + direction;
+      while (targetIndex >= 0 && targetIndex < trackedGames.length) {
+        if ((trackedGames[targetIndex].category || "managed") === cat) {
+          break;
+        }
+        targetIndex += direction;
+      }
+
+      if (targetIndex < 0 || targetIndex >= trackedGames.length) return;
+      const temp = trackedGames[index];
+      trackedGames[index] = trackedGames[targetIndex];
+      trackedGames[targetIndex] = temp;
+      saveGamesToStorage();
+      renderGamesGrid();
+    }
+
+    async function loadDemoPlaceholders() {
+      if (!requireOwnerAccess()) return;
+      showToast("Fetching Live Test Games", "Pulling live Roblox telemetry...");
+      const sampleUniverseIds = ["601130232", "1686885941"];
+      try {
+        const liveMap = await fetchBatchRobloxTelemetry(sampleUniverseIds);
+        Object.values(liveMap).forEach((live) => {
+          if (!trackedGames.some((g) => String(g.universeId) === String(live.universeId))) {
+            trackedGames.push({
+              category: "managed",
+              universeId: live.universeId,
+              placeId: live.rootPlaceId,
+              rootPlaceId: live.rootPlaceId,
+              name: live.name,
+              description: live.description,
+              creatorName: live.creatorName,
+              role: "Sample Live API Test (Replace With Yours)",
+              currentCCU: live.playing,
+              manualPeakCcu: live.playing,
+              peakCCU: live.playing,
+              visits: live.visits,
+              favorites: live.favorites,
+              upVotes: live.upVotes,
+              downVotes: live.downVotes,
+              iconUrl: live.iconUrl,
+              thumbnailUrl: live.thumbnailUrl,
+              discordMembers: "Demo Slot",
+              discordUrl: "",
+              highlights: [
+                "Live API test slot — enable 'Manage Games' at the top to remove and add your own Roblox games."
+              ]
+            });
+          }
+        });
+        saveGamesToStorage();
+        renderGamesGrid();
+      } catch (e) {
+        showToast("API Error", "Could not connect to Roblox proxy right now.");
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TELEMETRY POP-UP MODAL LOGIC
+    // -------------------------------------------------------------------------
+    const gameModal = document.getElementById("game-modal");
+
+    function openGameModal(index) {
+      const game = trackedGames[index];
+      if (!game) return;
+
+      const ratio = calculateLikeRatio(game.upVotes, game.downVotes);
+      const currentCCU = Number(game.currentCCU || 0);
+      const peakCCU = Math.max(Number(game.peakCCU || 0), currentCCU);
+
+      const thumbEl = document.getElementById("modal-thumb");
+      if (game.thumbnailUrl) {
+        thumbEl.src = game.thumbnailUrl;
+        thumbEl.classList.remove("hidden");
+      } else {
+        thumbEl.classList.add("hidden");
+      }
+
+      const iconEl = document.getElementById("modal-icon");
+      if (game.iconUrl) {
+        iconEl.src = game.iconUrl;
+        iconEl.classList.remove("hidden");
+      } else {
+        iconEl.classList.add("hidden");
+      }
+
+      document.getElementById("modal-role").textContent = game.role || "Community Manager";
+      document.getElementById("modal-game-title").textContent = game.name;
+      document.getElementById("modal-creator").textContent = `By ${game.creatorName || "Roblox Studio"} • Universe #${game.universeId}`;
+      document.getElementById("modal-current-ccu").textContent = currentCCU.toLocaleString('en-US');
+
+      document.getElementById("stat-current-ccu").textContent = currentCCU.toLocaleString('en-US');
+      document.getElementById("stat-peak-ccu").textContent = peakCCU.toLocaleString('en-US');
+      document.getElementById("stat-visits").textContent = Number(game.visits || 0).toLocaleString('en-US');
+      document.getElementById("stat-favorites").textContent = formatCompactNumber(game.favorites || 0);
+
+      document.getElementById("stat-like-ratio").textContent = ratio !== null ? `${ratio}%` : "N/A";
+      document.getElementById("stat-likes-count").textContent = Number(game.upVotes || 0).toLocaleString('en-US');
+      document.getElementById("stat-dislikes-count").textContent = Number(game.downVotes || 0).toLocaleString('en-US');
+      document.getElementById("stat-like-bar").style.width = `${ratio !== null ? ratio : 0}%`;
+
+      const discordBadge = document.getElementById("modal-discord-members");
+      if (typeof game.discordLiveMembers === "number" && game.discordLiveMembers > 0) {
+        discordBadge.innerHTML = `<i class="fa-brands fa-discord text-indigo-400 mr-1"></i> ${game.discordLiveMembers.toLocaleString('en-US')} Members (${(game.discordLiveOnline || 0).toLocaleString('en-US')} online)`;
+      } else if (game.discordMembers) {
+        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i> ${game.discordMembers} Members`;
+      } else {
+        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i> Discord Managed`;
+      }
+
+      document.getElementById("modal-description").textContent = game.description || "";
+      const highlightsList = document.getElementById("modal-highlights");
+      highlightsList.innerHTML = "";
+      (game.highlights || []).forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "flex items-start gap-2.5";
+        li.innerHTML = `<i class="fa-solid fa-check text-crimson-500 mt-1 text-xs shrink-0"></i><span>${item}</span>`;
+        highlightsList.appendChild(li);
+      });
+
+      const placeIdForLink = game.rootPlaceId || game.placeId;
+      const robloxLink = document.getElementById("modal-roblox-link");
+      robloxLink.href = placeIdForLink ? `https://www.roblox.com/games/${placeIdForLink}` : "https://www.roblox.com";
+
+      const discordLink = document.getElementById("modal-discord-link");
+      if (game.discordUrl) {
+        discordLink.href = game.discordUrl;
+        discordLink.classList.remove("hidden");
+      } else {
+        discordLink.classList.add("hidden");
+      }
+
+      document.getElementById("modal-edit-btn").onclick = () => openEditGameModal(index);
+
+      gameModal.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeGameModal() {
+      gameModal.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    // -------------------------------------------------------------------------
+    // EXPORT / PERMANENT SAVE & DOWNLOAD HTML FOR LOVABLE
+    // -------------------------------------------------------------------------
+    function buildCleanExportArray() {
+      return trackedGames.map((g) => ({
+        category: g.category || "managed",
+        placeId: g.placeId || g.rootPlaceId,
+        universeId: g.universeId,
+        role: g.role,
+        manualPeakCcu: g.peakCCU,
+        discordMembers: g.discordMembers,
+        discordUrl: g.discordUrl,
+        discordInviteCode: g.discordInviteCode || "",
+        highlights: g.highlights
+      }));
+    }
+
+    function openExportModal() {
+      if (!requireOwnerAccess()) return;
+      document.getElementById("baseline-visits-input").value = legacyVisitsOffset;
+      const cleanExport = buildCleanExportArray();
+
+      document.getElementById("export-code-box").value =
+        `const DEFAULT_TRACKED_GAMES = ${JSON.stringify(cleanExport, null, 2)};`;
+
+      document.getElementById("export-modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeExportModal() {
+      document.getElementById("export-modal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    function saveBaselineVisits() {
+      if (!requireOwnerAccess()) return;
+      const val = Number(document.getElementById("baseline-visits-input").value);
+      if (!isNaN(val) && val >= 0) {
+        legacyVisitsOffset = val;
+        localStorage.setItem(STORAGE_KEY_BASELINE, String(val));
+        updateAggregateHeroStats();
+        showToast("Offset Saved", `Legacy visits offset set to ${val.toLocaleString('en-US')}.`);
+      }
+    }
+
+    function copyExportCode() {
+      const box = document.getElementById("export-code-box");
+      box.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied Config Snippet", "Paste it into DEFAULT_TRACKED_GAMES to publish permanently.");
+      } catch (e) {
+        showToast("Copy Failed", "Select the text in the box and copy manually.");
+      }
+    }
+
+    function downloadUpdatedHtml() {
+      if (!requireOwnerAccess()) return;
+      const cleanExportJson = JSON.stringify(buildCleanExportArray(), null, 2);
+      const rawDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const updatedDoc = rawDoc
+        .replace(/const DEFAULT_TRACKED_GAMES = \[[\s\S]*?\];/, `const DEFAULT_TRACKED_GAMES = ${cleanExportJson};`)
+        .replace(/let OWNER_PASSCODE = localStorage\.getItem\(STORAGE_KEY_PASSCODE\) \|\| ".*?";/, `let OWNER_PASSCODE = localStorage.getItem(STORAGE_KEY_PASSCODE) || ${JSON.stringify(OWNER_PASSCODE)};`)
+        .replace(/class="([^"]*?)owner-unlocked([^"]*?)"/, `class="$1$2"`);
+
+      const blob = new Blob([updatedDoc], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("Downloaded index.html", "Upload this file to Lovable so all visitors see your updated games.");
+    }
+
+    function resetStoredPortfolio() {
+      if (!requireOwnerAccess()) return;
+      localStorage.removeItem(STORAGE_KEY_GAMES);
+      trackedGames = JSON.parse(JSON.stringify(DEFAULT_TRACKED_GAMES));
+      renderGamesGrid();
+      closeExportModal();
+      showToast("Storage Cleared", "Reset tracked games to default.");
+    }
+
+    // Backdrop & Keyboard shortcuts
+    [
+      gameModal,
+      document.getElementById("add-game-modal"),
+      document.getElementById("export-modal"),
+      document.getElementById("owner-auth-modal")
+    ].forEach((m) => {
+      m.addEventListener("click", (e) => {
+        if (e.target === m) {
+          m.classList.remove("open");
+          document.body.style.overflow = "";
+        }
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeGameModal();
+        closeAddGameModal();
+        closeExportModal();
+        closeOwnerAuthModal();
+      }
+      // Shortcut Alt+L to toggle Owner Lock modal
+      if (e.altKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        handleOwnerAuthClick();
+      }
+    });
+
+    // -------------------------------------------------------------------------
+    // ONE-CLICK DISCORD HANDLE COPY + TOAST
+    // -------------------------------------------------------------------------
+    function copyDiscordHandle() {
+      const temp = document.createElement("textarea");
+      temp.value = DISCORD_HANDLE;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+
+      try {
+        document.execCommand("copy");
+        showToast("Copied Discord Tag", `"${DISCORD_HANDLE}" copied to clipboard.`);
+      } catch (e) {
+        showToast("Discord Handle", `Add "${DISCORD_HANDLE}" on Discord.`);
+      } finally {
+        document.body.removeChild(temp);
+      }
+    }
+
+    function showToast(title, message) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto bg-surface/95 backdrop-blur-md border border-crimson-600/60 rounded-xl px-4 py-3.5 shadow-2xl max-w-xs transform translate-y-4 opacity-0 transition-all duration-300";
+      toast.innerHTML = `
+        <div class="font-mono text-xs font-bold text-crimson-400">${title}</div>
+        <div class="text-xs text-zinc-300 mt-0.5 leading-relaxed">${message}</div>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-4", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("translate-y-4", "opacity-0");
+        setTimeout(() => toast.remove(), 260);
+      }, 3600);
+    }
+
+    // -------------------------------------------------------------------------
+    // SMOOTH SCROLL REVEALS & INTERACTIVE CARD SPOTLIGHT
+    // -------------------------------------------------------------------------
+    function initScrollReveals() {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      );
+
+      document.querySelectorAll(".reveal-up").forEach((el) => observer.observe(el));
+    }
+
+    function attachCardSpotlightListeners() {
+      document.querySelectorAll(".game-card, .ops-card").forEach((card) => {
+        card.onmousemove = (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          card.style.setProperty("--mouse-x", `${x}px`);
+          card.style.setProperty("--mouse-y", `${y}px`);
+        };
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // SUBTLE CRIMSON AMBIENT GLOW CANVAS
+    // -------------------------------------------------------------------------
+    function initAmbientCanvas() {
+      const canvas = document.getElementById("crimson-ambient-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const embers = Array.from({ length: 34 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.8 + 0.5,
+        vy: -(Math.random() * 0.28 + 0.08),
+        vx: (Math.random() - 0.5) * 0.18,
+        alpha: Math.random() * 0.45 + 0.12
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (const p of embers) {
+          p.y += p.vy;
+          p.x += p.vx;
+          if (p.y < -10) {
+            p.y = height + 10;
+            p.x = Math.random() * width;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(239, 68, 68, ${p.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // -------------------------------------------------------------------------
+    // BOOTSTRAP & AUTO-REFRESH LOOP
+    // -------------------------------------------------------------------------
+    function bootBluzorPortfolio() {
+      document.getElementById("year").textContent = new Date().getFullYear();
+      syncOwnerLockUI();
+      initAmbientCanvas();
+      initScrollReveals();
+      renderGamesGrid();
+
+      if (trackedGames.length > 0) {
+        refreshAllTrackedGames(false);
+      }
+
+      autoRefreshTimer = setInterval(() => {
+        if (trackedGames.length > 0 && !document.hidden) {
+          refreshAllTrackedGames(false);
+        }
+      }, 30000);
+    }
+
+    // Runs right away when the page has already finished loading (React mounts after "load").
+    if (document.readyState === "complete") {
+      bootBluzorPortfolio();
+    } else {
+      window.addEventListener("load", bootBluzorPortfolio);
+    }
+
+  

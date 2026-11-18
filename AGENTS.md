@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- The home page is the user's original static HTML, kept verbatim in `src/legacy/` (`bluzor-body.html` markup, `bluzor-engine.js` script) and mounted by `src/routes/index.tsx`; the script runs once as a classic script so its inline `onclick` globals work. Why: the user requires the page to stay identical to their file, so edit those files instead of rewriting it in React.
+- `src/styles.css` carries Tailwind v3 parity overrides (v3 palette, radius/blur scale, line-height, space-y, gradients, layered Font Awesome). Why: the original was built on the Tailwind v3 CDN and must render identically on v4.

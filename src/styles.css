@@ -1,42 +1,48 @@
 /*
  * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
- * - Keep every @import in this top block, above @theme and the rest of the file. Install an
- *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
- *   build resolves @import from the filesystem. Load those with a <link> in the head() of
- *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Never @import a
+ *   remote URL (web fonts, CDN CSS): load those with a <link> in src/routes/__root.tsx.
  */
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Font Awesome 6.5.1 (same version as the original page), layered so Tailwind utilities win as before */
+@import "@fortawesome/fontawesome-free/css/all.min.css" layer(base);
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
- *
- * The design lives in this file: oklch color tokens on the shadcn variables
- * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
- * new tokens as needed, font tokens, and custom styles and animations.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ * Bluzor design system — ported 1:1 from the original page's Tailwind config.
+ * Brand colors keep their exact original hex values so the page renders identically.
  */
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-base: #09090b;
+  --color-surface: #121216;
+  --color-elevated: #18181f;
+  --color-crimson-400: #f87171;
+  --color-crimson-500: #ef4444;
+  --color-crimson-600: #dc2626;
+  --color-crimson-700: #b91c1c;
+  --color-crimson-900: #7f1d1d;
+  --color-crimson-950: #450a0a;
+
+  /* Match the original page's (Tailwind v3) blur scale */
+  --blur-sm: 4px;
+  --backdrop-blur-sm: 4px;
+}
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  /* Original page's (Tailwind v3) radius scale */
+  --radius-sm: 0.125rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -57,99 +63,357 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
-
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --radius: 0.5rem;
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.18 0.008 285);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.18 0.008 285);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.577 0.215 27.325);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.21 0.01 285);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.21 0.01 285);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.21 0.01 285);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.637 0.237 25.331);
+  --destructive-foreground: oklch(0.985 0 0);
+  /* Original page's default border color (Tailwind v3 gray-200) */
+  --border: #e5e7eb;
+  --input: #e5e7eb;
+  --ring: oklch(0.637 0.237 25.331);
 }
 
 @layer base {
-  * {
+  *,
+  ::before,
+  ::after {
     border-color: var(--color-border);
   }
 
+  /* Tailwind v3 preflight behaviours the original page relied on */
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    opacity: 1;
+    color: #9ca3af;
+  }
+
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: #09090b;
+    color: #fafafa;
+    overflow-x: hidden;
+  }
+}
+
+/*
+ * Original page's custom CSS. Kept in the components layer so Tailwind utilities
+ * still win on equal specificity, exactly as they did on the original page.
+ */
+@layer components {
+  :root {
+    --crimson: #dc2626;
+    --crimson-bright: #ef4444;
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Enforce high-contrast readable colors on dark surfaces */
+  input,
+  textarea,
+  select {
+    color: #f8fafc !important;
+    background-color: #09090b;
+  }
+
+  /* Crisp architectural micro-grid + subtle animated top crimson aurora */
+  .studio-grid {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -8%, rgba(220, 38, 38, 0.22), transparent 70%),
+      radial-gradient(circle at 85% 30%, rgba(220, 38, 38, 0.06), transparent 45%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      100% 100%,
+      48px 48px,
+      48px 48px;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #09090b;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #27272a;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #dc2626;
+  }
+
+  /* Smooth Scroll-Reveal Animations */
+  .reveal-up {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+    filter: blur(4px);
+    transition:
+      opacity 0.75s var(--ease-out-expo),
+      transform 0.75s var(--ease-out-expo),
+      filter 0.75s var(--ease-out-expo);
+    will-change: opacity, transform;
+  }
+  .reveal-up.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+
+  /* Hero Stagger Entrance */
+  @keyframes heroFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+      filter: blur(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+  }
+  .hero-anim {
+    opacity: 0;
+    animation: heroFadeUp 0.85s var(--ease-out-expo) forwards;
+  }
+  .hero-delay-1 {
+    animation-delay: 0.06s;
+  }
+  .hero-delay-2 {
+    animation-delay: 0.16s;
+  }
+  .hero-delay-3 {
+    animation-delay: 0.26s;
+  }
+  .hero-delay-4 {
+    animation-delay: 0.36s;
+  }
+  .hero-delay-5 {
+    animation-delay: 0.46s;
+  }
+
+  /* Interactive Spotlight & Smooth 3D Card Hover */
+  .game-card,
+  .ops-card {
+    position: relative;
+    background-color: #121216;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    transition:
+      transform 0.42s var(--ease-spring),
+      border-color 0.35s ease,
+      box-shadow 0.42s var(--ease-spring);
+    will-change: transform;
+  }
+  .game-card::before,
+  .ops-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+      rgba(239, 68, 68, 0.45),
+      transparent 65%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .game-card:hover::before,
+  .ops-card:hover::before {
+    opacity: 1;
+  }
+  .game-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(220, 38, 38, 0.65);
+    box-shadow:
+      0 24px 50px -15px rgba(220, 38, 38, 0.28),
+      0 0 0 1px rgba(220, 38, 38, 0.15);
+  }
+  .ops-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(220, 38, 38, 0.5);
+    box-shadow: 0 18px 40px -15px rgba(220, 38, 38, 0.2);
+  }
+
+  /* Smooth Shimmer Sweep on Primary Buttons */
+  .btn-glow {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-glow::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 80%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    transform: skewX(-22deg);
+    transition: left 0.65s var(--ease-out-expo);
+    pointer-events: none;
+  }
+  .btn-glow:hover::after {
+    left: 150%;
+  }
+
+  /* Modal Backdrop & Entrance Animation */
+  .modal-backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.28s var(--ease-out-expo),
+      backdrop-filter 0.28s ease;
+  }
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .modal-panel {
+    color: #f8fafc;
+    transform: translateY(20px) scale(0.96);
+    opacity: 0;
+    transition:
+      transform 0.36s var(--ease-out-expo),
+      opacity 0.3s ease;
+  }
+  .modal-backdrop.open .modal-panel {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+
+  /* Owner-Only Controls Visibility */
+  body:not(.owner-unlocked) .owner-only {
+    display: none !important;
+  }
+}
+
+/*
+ * Original-page parity (the page was built on the Tailwind v3 CDN):
+ * - v3 palette shades, so every color matches the original exactly.
+ * - Responsive text sizes reset line-height, as they did in v3.
+ * - `text-base` is both the base font size and the `base` brand color, as in v3.
+ * - space-y-* puts margin on the top of every child after the first, as in v3.
+ * - Gradients blend in sRGB and shadow-sm uses its v3 shadow, as in v3.
+ * - pb-18 / sm:pb-22 did not exist in v3, so they added no space on the original page.
+ */
+@theme {
+  --color-amber-400: #fbbf24;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-indigo-400: #818cf8;
+  --color-red-100: #fee2e2;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-950: #450a0a;
+  --color-slate-50: #f8fafc;
+  --color-zinc-100: #f4f4f5;
+  --color-zinc-200: #e4e4e7;
+  --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #52525b;
+  --color-zinc-800: #27272a;
+  --color-zinc-900: #18181b;
+}
+
+@layer utilities {
+  :where(.text-base) {
+    font-size: 1rem;
+    line-height: var(--tw-leading, 1.5rem);
+  }
+  .pb-18 {
+    padding-bottom: 0;
+  }
+  :where(.space-y-2, .space-y-4, .space-y-6) > * {
+    margin-block: 0;
+  }
+  .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+  }
+  .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1rem;
+    margin-bottom: 0;
+  }
+  .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.5rem;
+    margin-bottom: 0;
+  }
+  .shadow-sm {
+    --tw-shadow: 0 1px 2px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.05));
+  }
+  .bg-gradient-to-t {
+    --tw-gradient-position: to top;
+  }
+  .bg-gradient-to-b {
+    --tw-gradient-position: to bottom;
+  }
+  .bg-gradient-to-r {
+    --tw-gradient-position: to right;
+  }
+  .bg-gradient-to-br {
+    --tw-gradient-position: to bottom right;
+  }
+  @media (width >= 40rem) {
+    .sm\:text-sm {
+      line-height: 1.25rem;
+    }
+    .sm\:text-base {
+      font-size: 1rem;
+      line-height: 1.5rem;
+    }
+    .sm\:text-lg {
+      line-height: 1.75rem;
+    }
+    .sm\:text-xl {
+      line-height: 1.75rem;
+    }
+    .sm\:text-2xl {
+      line-height: 2rem;
+    }
+    .sm\:text-3xl {
+      line-height: 2.25rem;
+    }
+    .sm\:text-4xl {
+      line-height: 2.5rem;
+    }
+    .sm\:text-6xl {
+      line-height: 1;
+    }
+    .sm\:pb-22 {
+      padding-bottom: 0;
+    }
   }
 }

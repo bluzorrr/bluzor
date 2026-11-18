@@ -1,0 +1,694 @@
+  <!-- Ambient Crimson Particle / Glow Canvas -->
+  <canvas id="crimson-ambient-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-65"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- STICKY NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-base/80 backdrop-blur-xl border-b border-white/[0.08] transition-colors">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand Mark -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-8 h-8 rounded-lg bg-crimson-600 flex items-center justify-center font-mono font-bold text-xs text-white tracking-tighter group-hover:bg-crimson-500 group-hover:scale-105 transition-all duration-300 shadow-lg shadow-crimson-600/30">
+          BD
+        </div>
+        <span class="font-display font-bold text-lg tracking-tight text-white">
+          Bluzor<span class="text-crimson-500">Dev</span>
+        </span>
+      </a>
+
+      <!-- Nav Links -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-400">
+        <a href="#games" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Tracked Games</a>
+        <a href="#my-games" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">My Games</a>
+        <a href="#operations" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Discord &amp; Ops</a>
+        <a href="#contact" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Contact</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2.5">
+        <!-- Owner-only Manage Roster Button (Hidden from public visitors) -->
+        <button id="edit-mode-toggle" onclick="toggleEditMode()" class="owner-only inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface hover:bg-elevated border border-white/10 text-xs font-mono text-zinc-300 transition-all active:scale-95" title="Toggle Portfolio Edit Mode">
+          <i id="edit-mode-icon" class="fa-solid fa-sliders text-crimson-500"></i>
+          <span id="edit-mode-label" class="hidden sm:inline">Manage Games</span>
+        </button>
+
+        <!-- Owner Lock / Unlock Trigger -->
+        <button id="owner-auth-btn" onclick="handleOwnerAuthClick()" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-surface/80 hover:bg-elevated border border-white/10 hover:border-crimson-500/40 text-xs font-mono text-zinc-400 hover:text-zinc-200 transition-all active:scale-95" title="Owner Access (Alt+L)">
+          <i id="owner-lock-icon" class="fa-solid fa-lock text-[11px] text-zinc-500"></i>
+          <span id="owner-lock-label" class="hidden lg:inline">Owner</span>
+        </button>
+
+        <button onclick="copyDiscordHandle()" class="btn-glow inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-crimson-600/15 hover:bg-crimson-600/25 border border-crimson-500/40 text-xs font-mono text-zinc-100 transition-all active:scale-95">
+          <i class="fa-brands fa-discord text-crimson-400 text-sm"></i>
+          <span>bluzor.</span>
+          <i class="fa-regular fa-copy text-zinc-400 ml-0.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="relative z-10 pt-14 pb-18 sm:pt-20 sm:pb-22 border-b border-white/[0.08]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-3xl">
+        <!-- Live Telemetry Kicker -->
+        <div class="hero-anim hero-delay-1 inline-flex items-center gap-2.5 px-3 py-1 rounded-md bg-crimson-950/70 border border-crimson-600/40 text-crimson-400 font-mono text-xs mb-6 shadow-sm shadow-crimson-600/10">
+          <span class="w-2 h-2 rounded-full bg-crimson-500 animate-ping"></span>
+        </div>
+
+        <h1 class="hero-anim hero-delay-2 font-display font-bold text-4xl sm:text-6xl tracking-tight text-white leading-[1.05] mb-6">
+          Roblox &amp; Discord <br />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-crimson-400 via-crimson-500 to-red-600">Community Manager.</span>
+        </h1>
+
+        <p class="hero-anim hero-delay-3 text-zinc-400 text-base sm:text-lg leading-relaxed max-w-2xl mb-9">
+          Scaling and Improving Roblox Games. Below are the games I've managed and worked for.
+        </p>
+
+        <!-- Primary Actions -->
+        <div class="hero-anim hero-delay-4 flex flex-wrap items-center gap-3.5 mb-14">
+          <a href="#games" class="btn-glow inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25">
+            <span>View Live Tracked Games</span>
+            <i class="fa-solid fa-arrow-down text-xs"></i>
+          </a>
+          <a href="#my-games" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 hover:border-crimson-500/40 text-zinc-200 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+            <i class="fa-solid fa-code text-crimson-500"></i>
+            <span>My Games</span>
+          </a>
+          <button onclick="openAddGameModal('managed')" class="owner-only inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-crimson-500/40 hover:border-crimson-500 text-zinc-100 font-semibold text-sm transition-all active:scale-95">
+            <i class="fa-solid fa-plus text-crimson-500"></i>
+            <span>Add Roblox Game</span>
+          </button>
+          <button onclick="copyDiscordHandle()" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 text-zinc-300 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+            <i class="fa-brands fa-discord text-crimson-500"></i>
+            <span>bluzor.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Aggregate Portfolio Metrics Bar (Dynamically updated from live Roblox & Discord APIs) -->
+      <div class="hero-anim hero-delay-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/[0.1] border border-white/[0.1] rounded-xl overflow-hidden shadow-2xl">
+        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Visits Contributed</div>
+          <div id="agg-visits" class="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight">1+</div>
+          <div id="agg-visits-sub" class="font-mono text-xs text-crimson-400 mt-1">Career Baseline &bull; Connect Games</div>
+        </div>
+        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Live Current CCU</div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div id="agg-current-ccu" class="font-display font-bold text-2xl sm:text-3xl text-emerald-400">0</div>
+          </div>
+          <div id="agg-peak-ccu-sub" class="font-mono text-xs text-zinc-300 mt-1">Recorded Peak: 0</div>
+        </div>
+        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Discord Members</div>
+          <div class="flex items-center gap-2">
+            <i class="fa-brands fa-discord text-indigo-400 text-xl"></i>
+            <div id="agg-discord-members" class="font-display font-bold text-2xl sm:text-3xl text-white">0</div>
+          </div>
+          <div id="agg-discord-online" class="font-mono text-xs text-emerald-400 mt-1">0 Online Across Servers</div>
+        </div>
+        <div class="bg-surface/95 backdrop-blur-sm p-5 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
+          <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Avg Approval Ratio</div>
+          <div id="agg-like-ratio" class="font-display font-bold text-2xl sm:text-3xl text-white">—</div>
+          <div id="agg-games-count" class="font-mono text-xs text-crimson-400 mt-1">0 Games Tracked</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANAGED ROBLOX GAMES SECTION (LIVE API TRACKER) -->
+  <section id="games" class="relative z-10 py-20 sm:py-24 border-b border-white/[0.08]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      
+      <!-- Section Header + Live Controls -->
+      <div class="reveal-up flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
+        <div>
+          <div class="flex items-center gap-2.5 font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">
+            <span class="w-2 h-2 rounded-full bg-crimson-500 animate-pulse"></span>
+            <span>| Live from Roblox API</span>
+          </div>
+          <h2 class="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
+            Managed Roblox Games
+          </h2>
+          <p class="text-sm text-zinc-400 mt-1.5">
+            Automatically fetches real game icons, 16:9 thumbnails, live CCU, visits, and vote ratios. Click any game for full stats.
+          </p>
+        </div>
+
+        <!-- Toolbar: Refresh Live API (Public) + Owner-Only Add & Export -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openAddGameModal('managed')" class="owner-only inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white text-xs font-mono font-semibold transition-all active:scale-95">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Managed Game</span>
+          </button>
+
+          <button id="sync-api-btn" onclick="refreshAllTrackedGames(true)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface hover:bg-elevated border border-crimson-600/40 hover:border-crimson-500 text-xs font-mono text-zinc-200 transition-all active:scale-95">
+            <i id="sync-icon" class="fa-solid fa-rotate text-crimson-500"></i>
+            <span id="sync-label">Refresh Live Data</span>
+          </button>
+
+          <button onclick="openExportModal()" class="owner-only inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 hover:border-white/25 text-xs font-mono text-zinc-300 transition-all active:scale-95" title="Save your added games permanently into your HTML code">
+            <i class="fa-solid fa-code text-crimson-400"></i>
+            <span>Save / Export</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Status Strip -->
+      <div class="reveal-up mb-8 px-4 py-2.5 rounded-lg bg-surface/90 border border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-zinc-400">
+        <div class="flex items-center gap-2.5">
+          <span id="telemetry-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="telemetry-status-text">Live Tracker Ready &bull; Auto-polling every 30s</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span id="last-updated-label" class="text-zinc-500">Never synced</span>
+          <button onclick="toggleEditMode()" class="owner-only text-crimson-400 hover:text-crimson-300 underline underline-offset-2">
+            <span id="inline-edit-hint">Edit / Reorder Roster</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Managed Games Grid (Populated dynamically from tracked games) -->
+      <div id="games-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Cards injected by JS -->
+      </div>
+
+      <!-- Empty / Onboarding State when 0 managed games are tracked -->
+      <div id="empty-roster-state" class="reveal-up hidden rounded-2xl bg-surface border border-dashed border-crimson-600/45 p-8 sm:p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-crimson-950/80 border border-crimson-600/40 flex items-center justify-center mx-auto mb-5 text-crimson-500 text-xl">
+          <i class="fa-solid fa-gamepad"></i>
+        </div>
+        <h3 class="font-display font-bold text-2xl text-white mb-2">No Roblox Games Tracked Yet</h3>
+        <p class="text-sm text-zinc-400 max-w-lg mx-auto mb-7 leading-relaxed">
+          Managed games roster will appear here once connected.
+        </p>
+        <div class="owner-only flex flex-wrap items-center justify-center gap-3">
+          <button onclick="openAddGameModal('managed')" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all active:scale-95">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Your First Roblox Game</span>
+          </button>
+          <button onclick="loadDemoPlaceholders()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-elevated hover:bg-zinc-800 border border-white/10 text-zinc-300 font-mono text-xs transition-all">
+            <i class="fa-solid fa-flask text-crimson-400"></i>
+            <span>Test Live API With Sample IDs</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- MY GAMES SECTION (PERSONAL PROJECTS & DEVELOPED GAMES) -->
+  <section id="my-games" class="relative z-10 py-20 sm:py-24 border-b border-white/[0.08] bg-gradient-to-b from-transparent via-crimson-950/[0.07] to-transparent">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      
+      <!-- Section Header -->
+      <div class="reveal-up flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
+        <div>
+          <div class="flex items-center gap-2.5 font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">
+            <span class="w-2 h-2 rounded-full bg-crimson-500"></span>
+            <span>| Developed &amp; Owned</span>
+          </div>
+          <h2 class="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
+            My Games
+          </h2>
+          <p class="text-sm text-zinc-400 mt-1.5">
+            Original Roblox experiences developed, scripted, and maintained by me with live telemetry.
+          </p>
+        </div>
+
+        <!-- Owner-Only Add to My Games Button -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openAddGameModal('personal')" class="owner-only inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white text-xs font-mono font-semibold transition-all active:scale-95 shadow-lg shadow-crimson-600/20">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add to My Games</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- My Games Grid -->
+      <div id="my-games-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Cards injected by JS -->
+      </div>
+
+      <!-- Empty State for My Games -->
+      <div id="empty-my-games-state" class="reveal-up hidden rounded-2xl bg-surface/80 border border-dashed border-white/15 p-8 sm:p-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-crimson-950/70 border border-crimson-600/35 flex items-center justify-center mx-auto mb-4 text-crimson-500 text-lg">
+          <i class="fa-solid fa-laptop-code"></i>
+        </div>
+        <h3 class="font-display font-bold text-xl text-white mb-1.5">No Personal Games Listed Yet</h3>
+        <p class="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto mb-5 leading-relaxed">
+          Original games created or owned by BluzorDev will be showcased here with live CCU and visit counters.
+        </p>
+        <div class="owner-only">
+          <button onclick="openAddGameModal('personal')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-xs font-mono transition-all active:scale-95">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Your Game</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DISCORD & COMMUNITY OPERATIONS SECTION -->
+  <section id="operations" class="relative z-10 py-20 sm:py-24 border-b border-white/[0.08]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="reveal-up mb-12">
+        <div class="font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">// WORKFLOW &amp; SYSTEMS</div>
+        <h2 class="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
+          How I Run Communities
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Ops Block 1 -->
+        <div class="reveal-up ops-card rounded-xl p-6" style="transition-delay: 0.05s;">
+          <div class="flex items-center justify-between mb-5">
+            <span class="font-mono text-xs text-crimson-500 font-bold">1| Discord Management</span>
+            <i class="fa-brands fa-discord text-zinc-500 text-lg"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl text-white mb-2.5">Server Design &amp; Webhooks</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed mb-4">
+            High Security setup, Embed Information, Balanced Permissions, Hiring & more.
+          </p>
+          <div class="flex flex-wrap gap-1.5 font-mono text-[11px] text-zinc-300">
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Verification</span>
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">High Security Setups</span>
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Advanced Systems/Bot Setups</span>
+          </div>
+        </div>
+
+        <!-- Ops Block 2 -->
+        <div class="reveal-up ops-card rounded-xl p-6" style="transition-delay: 0.14s;">
+          <div class="flex items-center justify-between mb-5">
+            <span class="font-mono text-xs text-crimson-500 font-bold">2| Roblox Events</span>
+            <i class="fa-solid fa-bolt text-zinc-500 text-lg"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl text-white mb-2.5">New content &amp; CCU Spikes.</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed mb-4">
+            Handling Roblox Events, descriptions, update logs & more.
+          </p>
+          <div class="flex flex-wrap gap-1.5 font-mono text-[11px] text-zinc-300">
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Patch Notes</span>
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Events</span>
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Active</span>
+          </div>
+        </div>
+
+        <!-- Ops Block 3 -->
+        <div class="reveal-up ops-card rounded-xl p-6" style="transition-delay: 0.23s;">
+          <div class="flex items-center justify-between mb-5">
+            <span class="font-mono text-xs text-crimson-500 font-bold">3| Development Support</span>
+            <i class="fa-solid fa-code-branch text-zinc-500 text-lg"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl text-white mb-2.5">Bug Hunt &amp; Player Feedback</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed mb-4">
+            Reading over 100+ bug reports on games alongside feedback and sending them straight to the Developers!
+          </p>
+          <div class="flex flex-wrap gap-1.5 font-mono text-[11px] text-zinc-300">
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">QA Leaders</span>
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Staff Team</span>
+            <span class="px-2 py-1 rounded bg-elevated border border-white/5">Game Balance</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT SECTION -->
+  <section id="contact" class="relative z-10 py-20 sm:py-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="reveal-up bg-surface border border-crimson-600/40 rounded-2xl p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl relative overflow-hidden">
+        <div class="absolute -right-24 -top-24 w-72 h-72 bg-crimson-600/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="max-w-xl relative z-10">
+          <div class="font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">*| Contact</div>
+          <h2 class="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight mb-3">
+            Need a Community Manager for your Roblox game?
+          </h2>
+          <p class="text-white text-sm sm:text-base leading-relaxed">
+ 		 Fastest way to reach me is on Discord. Send a friend request or DM with your game link, current CCU/MAU, and what your team needs.
+	</p>
+        </div>
+
+        <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 relative z-10">
+          <button onclick="copyDiscordHandle()" class="btn-glow inline-flex items-center justify-center gap-3 px-6 py-4 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25">
+            <i class="fa-brands fa-discord text-lg"></i>
+            <span>Copy Discord: <span class="font-mono">bluzor.</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 border-t border-white/[0.08] py-8 text-xs font-mono text-zinc-500">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>&copy; <span id="year"></span> Bluzor | Roblox & Discord Community Management</div>
+      <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-crimson-400 transition-colors">
+        BACK TO TOP &uarr;
+      </button>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       MODAL 0: OWNER AUTHENTICATION LOCK (PREVENTS VISITORS FROM ADDING GAMES)
+  ========================================================================== -->
+  <div id="owner-auth-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="owner-auth-title">
+    <div class="modal-panel relative w-full max-w-md bg-surface border border-crimson-600/50 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-elevated border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-shield-halved text-crimson-500"></i>
+          <h3 id="owner-auth-title" class="font-display font-bold text-lg text-white">Owner Access Only</h3>
+        </div>
+        <button onclick="closeOwnerAuthModal()" aria-label="Close modal" class="w-8 h-8 rounded-lg bg-base/80 hover:bg-crimson-600 text-zinc-300 hover:text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitOwnerPasscode(event)" class="p-6 space-y-4">
+        <p class="text-xs text-zinc-300 leading-relaxed">
+          Enter your owner passcode to unlock adding, editing, and organizing games on this portfolio. Public visitors cannot access these tools.
+        </p>
+
+        <div>
+          <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">
+            Owner Passcode
+          </label>
+          <input
+            type="password"
+            id="owner-passcode-input"
+            required
+            autocomplete="current-password"
+            placeholder="Enter owner passcode..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white placeholder-zinc-600"
+          />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-white/10">
+          <button type="button" onclick="closeOwnerAuthModal()" class="px-4 py-2 rounded-xl bg-elevated hover:bg-zinc-800 text-xs font-mono text-zinc-300 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all active:scale-95">
+            <i class="fa-solid fa-unlock"></i>
+            <span>Unlock Controls</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 1: ADD / EDIT ROBLOX GAME (OWNER ONLY)
+  ========================================================================== -->
+  <div id="add-game-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="modal-panel relative w-full max-w-xl bg-surface border border-crimson-600/50 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-elevated border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-crimson-500"></span>
+          <h3 id="add-modal-title" class="font-display font-bold text-lg text-white">Add Roblox Game to Tracker</h3>
+        </div>
+        <button onclick="closeAddGameModal()" aria-label="Close modal" class="w-8 h-8 rounded-lg bg-base/80 hover:bg-crimson-600 text-zinc-300 hover:text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="add-game-form" onsubmit="handleAddGameSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="form-edit-index" value="-1" />
+
+        <!-- Category Selector: Managed Roblox Games vs My Games -->
+        <div>
+          <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">
+            Portfolio Category <span class="text-crimson-500">*</span>
+          </label>
+          <select
+            id="form-category"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white"
+          >
+            <option value="managed">Managed Roblox Games (Client / Community Managed)</option>
+            <option value="personal">My Games (Developed / Owned by Me)</option>
+          </select>
+        </div>
+
+        <!-- Roblox URL / Place ID / Universe ID -->
+        <div>
+          <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">
+            Roblox Game URL, Place ID, or Universe ID <span class="text-crimson-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="form-roblox-input"
+            required
+            placeholder="e.g. https://www.roblox.com/games/123456789/Game-Name or 123456789"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white placeholder-zinc-600"
+          />
+          <p class="text-[11px] text-zinc-500 mt-1 font-mono">
+            Automatically resolves Place ID &rarr; Universe ID and fetches icons, 16:9 thumbnails, live CCU, visits &amp; votes.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Role Title -->
+          <div>
+            <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">Your Role</label>
+            <input
+              type="text"
+              id="form-role"
+              value="Lead Community Manager"
+              placeholder="e.g. Lead Community Manager / Creator"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white placeholder-zinc-600"
+            />
+          </div>
+
+          <!-- Peak CCU Manual Override -->
+          <div>
+            <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">Historical Peak CCU (Optional)</label>
+            <input
+              type="number"
+              id="form-peak-ccu"
+              min="0"
+              placeholder="e.g. 5200"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white placeholder-zinc-600"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Discord Member Count -->
+          <div>
+            <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">Discord Members</label>
+            <input
+              type="text"
+              id="form-discord-members"
+              placeholder="e.g. 25,000+"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white placeholder-zinc-600"
+            />
+          </div>
+
+          <!-- Discord Invite Link -->
+          <div>
+            <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">Discord Invite URL</label>
+            <input
+              type="url"
+              id="form-discord-url"
+              placeholder="https://discord.gg/..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm font-mono text-white placeholder-zinc-600"
+            />
+          </div>
+        </div>
+
+        <!-- Management Impact Notes -->
+        <div>
+          <label class="block font-mono text-xs uppercase tracking-wider text-zinc-300 mb-1.5">
+            Impact &amp; Highlights <span class="text-zinc-500">(One per line)</span>
+          </label>
+          <textarea
+            id="form-highlights"
+            rows="3"
+            placeholder="Scaled Discord community & ran live update launch rollouts&#10;Managed moderation team, support tickets, and QA bug triage&#10;Hosted weekend tournaments & live admin events"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-base border border-white/15 focus:border-crimson-500 focus:outline-none text-sm text-white placeholder-zinc-600"
+          ></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-white/10">
+          <button type="button" onclick="closeAddGameModal()" class="px-4 py-2.5 rounded-xl bg-elevated hover:bg-zinc-800 text-xs font-mono text-zinc-300 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" id="form-submit-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all active:scale-95">
+            <i class="fa-solid fa-satellite-dish"></i>
+            <span>Fetch Live Stats &amp; Add</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: ROBLOX GAME TELEMETRY POP-UP MODAL
+  ========================================================================== -->
+  <div id="game-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-game-title">
+    <div class="modal-panel relative w-full max-w-2xl bg-surface border border-crimson-600/50 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      
+      <!-- Top 16:9 Thumbnail Banner Header -->
+      <div id="modal-banner" class="relative h-48 sm:h-56 bg-elevated border-b border-white/10 overflow-hidden">
+        <img id="modal-thumb" src="" alt="Game Thumbnail" class="w-full h-full object-cover opacity-75" />
+        <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/55 to-black/30"></div>
+
+        <!-- Close Button -->
+        <button onclick="closeGameModal()" aria-label="Close modal" class="absolute top-4 right-4 w-9 h-9 rounded-lg bg-base/85 hover:bg-crimson-600 border border-white/15 text-zinc-200 hover:text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+
+        <!-- Live CCU Badge -->
+        <div class="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-base/90 border border-emerald-500/35 font-mono text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-zinc-400">LIVE PLAYING:</span>
+          <span id="modal-current-ccu" class="text-emerald-400 font-bold">0</span>
+        </div>
+
+        <!-- Square Icon + Title & Role Overlay -->
+        <div class="absolute bottom-4 left-6 right-6 flex items-end gap-4">
+          <img id="modal-icon" src="" alt="Game Icon" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-crimson-500/60 bg-base object-cover shadow-xl shrink-0" />
+          <div class="min-w-0">
+            <div id="modal-role" class="font-mono text-xs uppercase tracking-wider text-crimson-400 font-semibold truncate">Lead Community Manager</div>
+            <h3 id="modal-game-title" class="font-display font-bold text-2xl sm:text-3xl text-white leading-tight truncate">Game Title</h3>
+            <div id="modal-creator" class="font-mono text-xs text-zinc-400 mt-0.5 truncate">By Studio</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Body: Telemetry Grid + Like/Dislike Bar + Impact -->
+      <div class="p-6 sm:p-7 space-y-6">
+        
+        <!-- 4 Core Roblox Telemetry Metrics -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-base border border-white/15">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Current CCU</div>
+            <div id="stat-current-ccu" class="font-mono font-bold text-lg sm:text-xl text-emerald-400 mt-1">0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-base border border-crimson-500/50">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-crimson-400">Peak CCU</div>
+            <div id="stat-peak-ccu" class="font-mono font-bold text-lg sm:text-xl text-white mt-1">0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-base border border-white/15">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Total Visits</div>
+            <div id="stat-visits" class="font-mono font-bold text-lg sm:text-xl text-white mt-1">0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-base border border-white/15">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Favorites</div>
+            <div id="stat-favorites" class="font-mono font-bold text-lg sm:text-xl text-white mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Like / Dislike Ratio Visual Meter -->
+        <div class="p-4 rounded-xl bg-base border border-white/15">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mb-2">
+            <div class="flex items-center gap-2 text-zinc-100">
+              <i class="fa-solid fa-thumbs-up text-emerald-400"></i>
+              <span>APPROVAL RATIO: <strong id="stat-like-ratio" class="text-white">0%</strong></span>
+            </div>
+            <div class="text-zinc-300">
+              <span id="stat-likes-count" class="text-emerald-400 font-semibold">0</span> Likes &middot; <span id="stat-dislikes-count" class="text-crimson-400 font-semibold">0</span> Dislikes
+            </div>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-zinc-800 overflow-hidden flex">
+            <div id="stat-like-bar" class="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all duration-500" style="width: 90%"></div>
+          </div>
+        </div>
+
+        <!-- Management Breakdown -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="font-mono text-xs uppercase tracking-wider text-zinc-400">Overview &amp; Highlights</h4>
+            <span id="modal-discord-members" class="font-mono text-xs text-crimson-400">
+              <i class="fa-brands fa-discord mr-1"></i> Community Server
+            </span>
+          </div>
+          <p id="modal-description" class="text-xs text-zinc-400 leading-relaxed mb-4 line-clamp-3"></p>
+          <ul id="modal-highlights" class="space-y-2 text-xs sm:text-sm text-zinc-200">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 border-t border-white/[0.08]">
+          <a id="modal-roblox-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-colors">
+            <i class="fa-solid fa-play text-xs"></i>
+            <span>Play on Roblox</span>
+          </a>
+          <a id="modal-discord-link" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-elevated hover:bg-zinc-800 border border-white/10 text-zinc-200 font-semibold text-sm transition-colors">
+            <i class="fa-brands fa-discord text-crimson-400"></i>
+            <span>Community Discord</span>
+          </a>
+          <button id="modal-edit-btn" type="button" class="owner-only inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-base hover:bg-elevated border border-white/10 text-zinc-300 font-mono text-xs transition-colors">
+            <i class="fa-solid fa-pen text-crimson-400"></i>
+            <span>Edit</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: EXPORT / PUBLISH TO LOVABLE PERMANENTLY (OWNER ONLY)
+  ========================================================================== -->
+  <div id="export-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal-panel relative w-full max-w-2xl bg-surface border border-crimson-600/50 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 bg-elevated border-b border-white/10 flex items-center justify-between">
+        <h3 id="export-modal-title" class="font-display font-bold text-lg text-white">Save &amp; Publish Roster to Lovable</h3>
+        <button onclick="closeExportModal()" aria-label="Close modal" class="w-8 h-8 rounded-lg bg-base/80 hover:bg-crimson-600 text-zinc-300 hover:text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+          Because static sites store edits in your browser until published, download the updated HTML file below (or paste the config into <code class="text-crimson-400">DEFAULT_TRACKED_GAMES</code>) when deploying to Lovable so all visitors see your exact roster in read-only mode.
+        </p>
+
+        <!-- Owner Passcode Customizer -->
+        <div class="p-3.5 rounded-xl bg-base border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-mono text-xs text-white font-semibold">Owner Lock Passcode</div>
+            <div class="text-[11px] text-zinc-400">Only someone with this passcode can unlock game editing on your site.</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="new-passcode-input" placeholder="New passcode..." class="w-36 px-3 py-1.5 rounded-lg bg-surface border border-white/20 font-mono text-xs text-white" />
+            <button onclick="updateOwnerPasscode()" class="px-3 py-1.5 rounded-lg bg-elevated hover:bg-crimson-600 border border-white/10 text-white font-mono text-xs font-semibold transition-colors">Update</button>
+          </div>
+        </div>
+
+        <!-- Career Baseline Visits Editor -->
+        <div class="p-3.5 rounded-xl bg-base border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-mono text-xs text-white font-semibold">Unlisted Legacy Visits Offset (Optional)</div>
+            <div class="text-[11px] text-zinc-400">Set to 0 to display only the exact sum of connected games, or add unlisted career visits.</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="baseline-visits-input" min="0" class="w-36 px-3 py-1.5 rounded-lg bg-surface border border-white/20 font-mono text-xs text-white" />
+            <button onclick="saveBaselineVisits()" class="px-3 py-1.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-mono text-xs font-semibold">Set</button>
+          </div>
+        </div>
+
+        <textarea id="export-code-box" readonly rows="7" class="w-full p-3.5 rounded-xl bg-base border border-white/15 font-mono text-xs text-emerald-400 focus:outline-none"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button onclick="resetStoredPortfolio()" class="px-3.5 py-2 rounded-lg bg-base hover:bg-red-950/60 border border-red-500/30 text-xs font-mono text-red-400 transition-colors">
+            Reset Browser Storage
+          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="copyExportCode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-elevated hover:bg-zinc-800 border border-white/10 text-zinc-200 font-semibold text-xs font-mono transition-all">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copy Config</span>
+            </button>
+            <button onclick="downloadUpdatedHtml()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all active:scale-95">
+              <i class="fa-solid fa-download"></i>
+              <span>Download Ready HTML</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
