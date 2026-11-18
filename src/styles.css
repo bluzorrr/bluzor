@@ -390,10 +390,6 @@
     .sm\:text-sm {
       line-height: 1.25rem;
     }
-    .sm\:text-base {
-      font-size: 1rem;
-      line-height: 1.5rem;
-    }
     .sm\:text-lg {
       line-height: 1.75rem;
     }

@@ -541,15 +541,15 @@
           <div class="grid grid-cols-3 divide-x divide-white/[0.1] border-b border-white/[0.1] bg-[#0e0e13]">
             <div class="p-3.5">
               <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Peak CCU</div>
-              <div class="font-mono font-bold text-sm sm:text-base text-white mt-0.5">${peakCCU.toLocaleString('en-US')}</div>
+              <div class="font-mono font-bold text-sm sm:text-[1rem]/6 text-white mt-0.5">${peakCCU.toLocaleString('en-US')}</div>
             </div>
             <div class="p-3.5">
               <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Total Visits</div>
-              <div class="font-mono font-bold text-sm sm:text-base text-white mt-0.5">${formatCompactNumber(visits)}</div>
+              <div class="font-mono font-bold text-sm sm:text-[1rem]/6 text-white mt-0.5">${formatCompactNumber(visits)}</div>
             </div>
             <div class="p-3.5">
               <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-400">Like Ratio</div>
-              <div class="font-mono font-bold text-sm sm:text-base ${ratioColorClass} mt-0.5">${ratioText}</div>
+              <div class="font-mono font-bold text-sm sm:text-[1rem]/6 ${ratioColorClass} mt-0.5">${ratioText}</div>
             </div>
           </div>
 
