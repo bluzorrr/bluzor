@@ -1296,12 +1296,68 @@
       }, true);
     }
 
+    // -------------------------------------------------------------------------
+    // BACKGROUND MUSIC (looping, with on/off button)
+    // -------------------------------------------------------------------------
+    const MUSIC_PREF_KEY = "bluzor_music_enabled";
+    let backgroundMusic = null;
+    let musicEnabled = true;
+
+    function syncMusicToggleUI() {
+      const btn = document.getElementById("music-toggle");
+      const icon = document.getElementById("music-toggle-icon");
+      if (!btn || !icon) return;
+      const label = musicEnabled ? "Turn background music off" : "Turn background music on";
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("aria-pressed", musicEnabled ? "true" : "false");
+      icon.className = musicEnabled
+        ? "fa-solid fa-volume-high text-sm text-crimson-400"
+        : "fa-solid fa-volume-xmark text-sm text-zinc-500";
+    }
+
+    function playBackgroundMusic() {
+      if (!backgroundMusic || !musicEnabled) return;
+      const p = backgroundMusic.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+
+    function toggleBackgroundMusic() {
+      musicEnabled = !musicEnabled;
+      try { localStorage.setItem(MUSIC_PREF_KEY, musicEnabled ? "1" : "0"); } catch (e) {}
+      if (musicEnabled) playBackgroundMusic();
+      else if (backgroundMusic) backgroundMusic.pause();
+      syncMusicToggleUI();
+    }
+
+    function initBackgroundMusic() {
+      const src = (window.__bluzorSounds || {}).music;
+      try { musicEnabled = localStorage.getItem(MUSIC_PREF_KEY) !== "0"; } catch (e) {}
+      syncMusicToggleUI();
+      if (!src) return;
+      backgroundMusic = new Audio(src);
+      backgroundMusic.loop = true;
+      backgroundMusic.preload = "auto";
+      backgroundMusic.volume = 0.25;
+      // Browsers block sound until the visitor interacts, so try now and again on first interaction.
+      playBackgroundMusic();
+      const startOnInteraction = (e) => {
+        if (e && e.target && e.target.closest && e.target.closest("#music-toggle")) return;
+        playBackgroundMusic();
+        if (!backgroundMusic.paused || !musicEnabled) {
+          ["pointerdown", "keydown", "touchstart"].forEach((t) => document.removeEventListener(t, startOnInteraction, true));
+        }
+      };
+      ["pointerdown", "keydown", "touchstart"].forEach((t) => document.addEventListener(t, startOnInteraction, true));
+    }
+
     function bootBluzorPortfolio() {
       document.getElementById("year").textContent = new Date().getFullYear();
       syncOwnerLockUI();
       initAmbientCanvas();
       initScrollReveals();
       initUiSounds();
+      initBackgroundMusic();
       renderGamesGrid();
 
       if (trackedGames.length > 0) {

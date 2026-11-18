@@ -4,3 +4,4 @@
 - [x] Hover + click sounds on buttons/links
 - [x] Live data refresh every 10s
 - [x] Better on phones: tidy spacing and add a phone menu
+- [x] Looping background music with on/off speaker button (choice remembered)
