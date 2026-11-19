@@ -1,14 +1,18 @@
-# Welcome to your Lovable project
+# Bluzor
+
+Convert this attached HTML file into this project exactly as-is. Keep every single word of text, all Tailwind styling, custom CSS animations, the Roblox/Discord live API fetcher, the "My Games" section, and the Owner Passcode Lock system identical without changing any copy or layout. Change the pass code to pancakesaregood67
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://bluzor.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/078da495-3d23-40fd-aa8d-30488b75a760).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +24,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
