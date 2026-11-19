@@ -180,6 +180,27 @@
     filter: blur(0);
   }
 
+  /* Floating hero avatar */
+  @keyframes avatarFloat {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-16px);
+    }
+  }
+  .avatar-float {
+    animation: avatarFloat 4.5s ease-in-out infinite;
+    filter: drop-shadow(0 24px 36px color-mix(in srgb, var(--color-crimson-600) 28%, transparent));
+    will-change: transform;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-float {
+      animation: none;
+    }
+  }
+
   /* Hero Stagger Entrance */
   @keyframes heroFadeUp {
     from {
