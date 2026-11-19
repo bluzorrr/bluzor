@@ -90,10 +90,5 @@ function Index() {
     script.textContent = engineSource;
     document.body.appendChild(script);
   }, []);
-
-  return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;
-}
-
-
   return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;
 }
