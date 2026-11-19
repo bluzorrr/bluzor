@@ -2,10 +2,13 @@
     const STORAGE_KEY_GAMES = "bluzordev_tracked_games_v1.2";
     const STORAGE_KEY_BASELINE = "bluzordev_visits_baseline_v1.2";
     const STORAGE_KEY_OWNER_SESSION = "bluzordev_owner_session_v1";
-    const STORAGE_KEY_PASSCODE = "bluzordev_owner_passcode_v1";
+    const STORAGE_KEY_OWNER_PASS = "bluzordev_owner_pass_v2";
 
-    // Default owner passcode (Change this or update via the Owner Save/Export modal)
-    let OWNER_PASSCODE = localStorage.getItem(STORAGE_KEY_PASSCODE) || "pancakesaregood67";
+    // The owner passcode is checked on the server (window.__bluzorCloud); it is never stored in this file.
+    const bluzorCloud = window.__bluzorCloud || null;
+    let ownerPass = sessionStorage.getItem(STORAGE_KEY_OWNER_PASS) || "";
+    let cloudPublished = false;
+    let cloudUpdatedAt = null;
 
     /**
      * =========================================================================
@@ -24,7 +27,7 @@
 
     // Active portfolio state
     let trackedGames = loadGamesFromStorage();
-    let isOwnerUnlocked = sessionStorage.getItem(STORAGE_KEY_OWNER_SESSION) === "true";
+    let isOwnerUnlocked = sessionStorage.getItem(STORAGE_KEY_OWNER_SESSION) === "true" && !!ownerPass;
     let isEditMode = false;
     let autoRefreshTimer = null;
 
@@ -93,6 +96,8 @@
         isOwnerUnlocked = false;
         isEditMode = false;
         sessionStorage.removeItem(STORAGE_KEY_OWNER_SESSION);
+        sessionStorage.removeItem(STORAGE_KEY_OWNER_PASS);
+        ownerPass = "";
         syncOwnerLockUI();
         renderGamesGrid();
         showToast("Portfolio Locked", "Admin controls are now hidden (Public Visitor View).");
@@ -109,16 +114,25 @@
       document.body.style.overflow = "";
     }
 
-    function submitOwnerPasscode(e) {
+    async function submitOwnerPasscode(e) {
       e.preventDefault();
       const entered = document.getElementById("owner-passcode-input").value;
-      if (entered === OWNER_PASSCODE) {
+      let ok = false;
+      try {
+        ok = !!(bluzorCloud && entered && (await bluzorCloud.verify(entered)));
+      } catch (err) {
+        console.warn("Passcode check failed:", err);
+      }
+      if (ok) {
         isOwnerUnlocked = true;
+        ownerPass = entered;
         sessionStorage.setItem(STORAGE_KEY_OWNER_SESSION, "true");
+        sessionStorage.setItem(STORAGE_KEY_OWNER_PASS, entered);
         closeOwnerAuthModal();
         syncOwnerLockUI();
         renderGamesGrid();
         showToast("Owner Mode Unlocked", "You can now add, edit, and organize games.");
+        publishLocalGamesIfNeeded();
       } else {
         showToast("Access Denied", "Incorrect owner passcode.");
         document.getElementById("owner-passcode-input").value = "";
@@ -126,17 +140,27 @@
       }
     }
 
-    function updateOwnerPasscode() {
+    async function updateOwnerPasscode() {
       if (!isOwnerUnlocked) return;
       const next = document.getElementById("new-passcode-input").value.trim();
       if (next.length < 4) {
         showToast("Passcode Too Short", "Use at least 4 characters.");
         return;
       }
-      OWNER_PASSCODE = next;
-      localStorage.setItem(STORAGE_KEY_PASSCODE, next);
+      let ok = false;
+      try {
+        ok = !!(bluzorCloud && (await bluzorCloud.changePasscode(ownerPass, next)));
+      } catch (err) {
+        console.warn("Passcode change failed:", err);
+      }
+      if (!ok) {
+        showToast("Passcode Not Changed", "Could not save the new passcode. Try again.");
+        return;
+      }
+      ownerPass = next;
+      sessionStorage.setItem(STORAGE_KEY_OWNER_PASS, next);
       document.getElementById("new-passcode-input").value = "";
-      showToast("Passcode Updated", "New owner passcode saved. Download Ready HTML to embed it.");
+      showToast("Passcode Updated", "New owner passcode saved.");
     }
 
     function requireOwnerAccess() {
@@ -163,12 +187,74 @@
       return JSON.parse(JSON.stringify(DEFAULT_TRACKED_GAMES));
     }
 
-    function saveGamesToStorage() {
-      if (!isOwnerUnlocked) return;
+    function cacheGamesLocally() {
       try {
         localStorage.setItem(STORAGE_KEY_GAMES, JSON.stringify(trackedGames));
       } catch (e) {
         console.warn("Storage save failed:", e);
+      }
+    }
+
+    // Owner edits are published online so every visitor sees the same games.
+    function saveGamesToStorage(publish = true) {
+      if (!isOwnerUnlocked) return;
+      cacheGamesLocally();
+      if (publish) publishPortfolio({ games: trackedGames });
+    }
+
+    async function publishPortfolio(payload) {
+      if (!bluzorCloud || !isOwnerUnlocked) return false;
+      try {
+        const res = await bluzorCloud.save(ownerPass, payload);
+        if (res && res.ok) {
+          cloudPublished = true;
+          if (res.updatedAt) cloudUpdatedAt = res.updatedAt;
+          return true;
+        }
+        if (res && res.error === "unauthorized") {
+          showToast("Owner Session Expired", "Unlock again to keep saving changes.");
+          isOwnerUnlocked = false;
+          sessionStorage.removeItem(STORAGE_KEY_OWNER_SESSION);
+          sessionStorage.removeItem(STORAGE_KEY_OWNER_PASS);
+          ownerPass = "";
+          syncOwnerLockUI();
+          renderGamesGrid();
+          return false;
+        }
+      } catch (e) {
+        console.warn("Online save failed:", e);
+      }
+      showToast("Not Saved Online", "Your change is saved on this device only. Try again in a moment.");
+      return false;
+    }
+
+    // Games added before online saving existed only live on the owner's device: publish them once.
+    async function publishLocalGamesIfNeeded() {
+      if (!isOwnerUnlocked || cloudPublished || trackedGames.length === 0) return;
+      const ok = await publishPortfolio({ games: trackedGames, baselineVisits: legacyVisitsOffset });
+      if (ok) showToast("Games Published", "Your games are now visible to every visitor.");
+    }
+
+    // Loads the shared games everyone sees. Returns true when the list changed.
+    async function loadPortfolioFromCloud() {
+      if (!bluzorCloud) return false;
+      try {
+        const row = await bluzorCloud.load();
+        if (!row) return false;
+        if (typeof row.baselineVisits === "number" && row.baselineVisits !== legacyVisitsOffset) {
+          legacyVisitsOffset = row.baselineVisits;
+          try { localStorage.setItem(STORAGE_KEY_BASELINE, String(legacyVisitsOffset)); } catch (e) {}
+        }
+        if (!Array.isArray(row.games)) return false;
+        cloudPublished = true;
+        if (row.updatedAt && row.updatedAt === cloudUpdatedAt) return false;
+        cloudUpdatedAt = row.updatedAt || null;
+        trackedGames = row.games;
+        cacheGamesLocally();
+        return true;
+      } catch (e) {
+        console.warn("Could not load shared games:", e);
+        return false;
       }
     }
 
@@ -384,7 +470,7 @@
           }
         }));
 
-        saveGamesToStorage();
+        saveGamesToStorage(false);
         renderGamesGrid();
 
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1056,6 +1142,7 @@
       if (!isNaN(val) && val >= 0) {
         legacyVisitsOffset = val;
         localStorage.setItem(STORAGE_KEY_BASELINE, String(val));
+        publishPortfolio({ baselineVisits: val });
         updateAggregateHeroStats();
         showToast("Offset Saved", `Legacy visits offset set to ${val.toLocaleString('en-US')}.`);
       }
@@ -1078,7 +1165,6 @@
       const rawDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
       const updatedDoc = rawDoc
         .replace(/const DEFAULT_TRACKED_GAMES = \[[\s\S]*?\];/, `const DEFAULT_TRACKED_GAMES = ${cleanExportJson};`)
-        .replace(/let OWNER_PASSCODE = localStorage\.getItem\(STORAGE_KEY_PASSCODE\) \|\| ".*?";/, `let OWNER_PASSCODE = localStorage.getItem(STORAGE_KEY_PASSCODE) || ${JSON.stringify(OWNER_PASSCODE)};`)
         .replace(/class="([^"]*?)owner-unlocked([^"]*?)"/, `class="$1$2"`);
 
       const blob = new Blob([updatedDoc], { type: "text/html;charset=utf-8" });
@@ -1098,6 +1184,7 @@
       if (!requireOwnerAccess()) return;
       localStorage.removeItem(STORAGE_KEY_GAMES);
       trackedGames = JSON.parse(JSON.stringify(DEFAULT_TRACKED_GAMES));
+      publishPortfolio({ games: trackedGames });
       renderGamesGrid();
       closeExportModal();
       showToast("Storage Cleared", "Reset tracked games to default.");
@@ -1360,14 +1447,20 @@
       initBackgroundMusic();
       renderGamesGrid();
 
-      if (trackedGames.length > 0) {
-        refreshAllTrackedGames(false);
-      }
-
-      autoRefreshTimer = setInterval(() => {
-        if (trackedGames.length > 0 && !document.hidden) {
-          refreshAllTrackedGames(false);
+      loadPortfolioFromCloud().then((changed) => {
+        if (changed) {
+          renderGamesGrid();
+          updateAggregateHeroStats();
         }
+        if (trackedGames.length > 0) refreshAllTrackedGames(false);
+        publishLocalGamesIfNeeded();
+      });
+
+      autoRefreshTimer = setInterval(async () => {
+        if (document.hidden) return;
+        // Visitors pick up newly added games without reloading; the owner's own edits are already local.
+        if (!isOwnerUnlocked && (await loadPortfolioFromCloud())) renderGamesGrid();
+        if (trackedGames.length > 0) refreshAllTrackedGames(false);
       }, 10000);
     }
 

@@ -7,6 +7,8 @@ import verifiedAsset from "@/assets/verified.png.asset.json";
 import hoverSound from "@/assets/ui_hover.mp3.asset.json";
 import clickSound from "@/assets/ui_click.mp3.asset.json";
 import musicTrack from "@/assets/background_music.mp3.asset.json";
+import { supabase } from "@/integrations/supabase/client";
+import { changeOwnerPasscode, savePortfolio, verifyOwnerPasscode } from "@/lib/portfolio.functions";
 
 const pageMarkup = bodyMarkup.replace("__BLUZOR_VERIFIED_SRC__", verifiedAsset.url);
 
@@ -28,10 +30,44 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+type CloudPortfolio = { games: unknown[] | null; baselineVisits: number; updatedAt: string | null };
+
+// Bridge the original page script uses to read the shared games and make owner-only saves.
+type BluzorCloud = {
+  load: () => Promise<CloudPortfolio | null>;
+  verify: (passcode: string) => Promise<boolean>;
+  save: (
+    passcode: string,
+    payload: { games?: Record<string, unknown>[]; baselineVisits?: number },
+  ) => Promise<{ ok: boolean; error: string | null; updatedAt: string | null }>;
+  changePasscode: (passcode: string, next: string) => Promise<boolean>;
+};
+
+const bluzorCloud: BluzorCloud = {
+  load: async () => {
+    const { data, error } = await supabase
+      .from("portfolio")
+      .select("games, baseline_visits, updated_at")
+      .eq("id", "main")
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      games: Array.isArray(data.games) ? (data.games as unknown[]) : null,
+      baselineVisits: Number(data.baseline_visits ?? 0),
+      updatedAt: data.updated_at,
+    };
+  },
+  verify: async (passcode) => (await verifyOwnerPasscode({ data: { passcode } })).ok,
+  save: (passcode, payload) => savePortfolio({ data: { passcode, ...payload } }),
+  changePasscode: async (passcode, next) =>
+    (await changeOwnerPasscode({ data: { passcode, next } })).ok,
+};
+
 declare global {
   interface Window {
     __bluzorEngineLoaded?: boolean;
     __bluzorSounds?: { hover: string; click: string; music: string };
+    __bluzorCloud?: BluzorCloud;
   }
 }
 
@@ -42,6 +78,7 @@ function Index() {
     if (window.__bluzorEngineLoaded) return;
     window.__bluzorEngineLoaded = true;
     window.__bluzorSounds = { hover: hoverSound.url, click: clickSound.url, music: musicTrack.url };
+    window.__bluzorCloud = bluzorCloud;
     const script = document.createElement("script");
     script.textContent = engineSource;
     document.body.appendChild(script);
