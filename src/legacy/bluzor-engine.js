@@ -32,38 +32,39 @@
     let autoRefreshTimer = null;
 
     // CORS-friendly Roblox API mirrors with automatic fallback
+    // CORS-friendly Roblox API mirrors with automatic fallback (forced English)
     const ROBLOX_PROXIES = [
       {
         name: "RoProxy",
-        placeToUniverse: (placeId) => `https://apis.roproxy.com/universes/v1/places/${placeId}/universe`,
-        gamesInfo: (universeIds) => `https://games.roproxy.com/v1/games?universeIds=${universeIds}`,
-        gamesVotes: (universeIds) => `https://games.roproxy.com/v1/games/votes?universeIds=${universeIds}`,
-        gamesIcons: (universeIds) => `https://thumbnails.roproxy.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`,
-        gamesThumbnails: (universeIds) => `https://thumbnails.roproxy.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`
+        placeToUniverse: (placeId) => `https://roproxy.com{placeId}/universe`,
+        gamesInfo: (universeIds) => `https://roproxy.com{universeIds}&languageCode=en`,
+        gamesVotes: (universeIds) => `https://roproxy.com{universeIds}`,
+        gamesIcons: (universeIds) => `https://roproxy.com{universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`,
+        gamesThumbnails: (universeIds) => `https://roproxy.com{universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`
       },
       {
         name: "CorsProxy",
-        placeToUniverse: (placeId) => `https://corsproxy.io/?${encodeURIComponent(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`)}`,
-        gamesInfo: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://games.roblox.com/v1/games?universeIds=${universeIds}`)}`,
-        gamesVotes: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://games.roblox.com/v1/games/votes?universeIds=${universeIds}`)}`,
-        gamesIcons: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
-        gamesThumbnails: (universeIds) => `https://corsproxy.io/?${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
+        placeToUniverse: (placeId) => `https://corsproxy.io{encodeURIComponent(`https://roblox.com{placeId}/universe`)}`,
+        gamesInfo: (universeIds) => `https://corsproxy.io{encodeURIComponent(`https://roblox.com{universeIds}&languageCode=en`)}`,
+        gamesVotes: (universeIds) => `https://corsproxy.io{encodeURIComponent(`https://roblox.com{universeIds}`)}`,
+        gamesIcons: (universeIds) => `https://corsproxy.io{encodeURIComponent(`https://roblox.com{universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
+        gamesThumbnails: (universeIds) => `https://corsproxy.io{encodeURIComponent(`https://roblox.com{universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
       },
       {
         name: "AllOrigins",
-        placeToUniverse: (placeId) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`)}`,
-        gamesInfo: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://games.roblox.com/v1/games?universeIds=${universeIds}`)}`,
-        gamesVotes: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://games.roblox.com/v1/games/votes?universeIds=${universeIds}`)}`,
-        gamesIcons: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
-        gamesThumbnails: (universeIds) => `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
+        placeToUniverse: (placeId) => `https://allorigins.win{encodeURIComponent(`https://roblox.com{placeId}/universe`)}`,
+        gamesInfo: (universeIds) => `https://allorigins.win{encodeURIComponent(`https://roblox.com{universeIds}&languageCode=en`)}`,
+        gamesVotes: (universeIds) => `https://allorigins.win{encodeURIComponent(`https://roblox.com{universeIds}`)}`,
+        gamesIcons: (universeIds) => `https://allorigins.win{encodeURIComponent(`https://roblox.com{universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
+        gamesThumbnails: (universeIds) => `https://allorigins.win{encodeURIComponent(`https://roblox.com{universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
       },
       {
         name: "CodeTabs",
-        placeToUniverse: (placeId) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://apis.roblox.com/universes/v1/places/${placeId}/universe`)}`,
-        gamesInfo: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://games.roblox.com/v1/games?universeIds=${universeIds}`)}`,
-        gamesVotes: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://games.roblox.com/v1/games/votes?universeIds=${universeIds}`)}`,
-        gamesIcons: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/icons?universeIds=${universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
-        gamesThumbnails: (universeIds) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
+        placeToUniverse: (placeId) => `https://codetabs.com{encodeURIComponent(`https://roblox.com{placeId}/universe`)}`,
+        gamesInfo: (universeIds) => `https://codetabs.com{encodeURIComponent(`https://roblox.com{universeIds}&languageCode=en`)}`,
+        gamesVotes: (universeIds) => `https://codetabs.com{encodeURIComponent(`https://roblox.com{universeIds}`)}`,
+        gamesIcons: (universeIds) => `https://codetabs.com{encodeURIComponent(`https://roblox.com{universeIds}&returnPolicy=PlaceHolder&size=512x512&format=Png&isCircular=false`)}`,
+        gamesThumbnails: (universeIds) => `https://codetabs.com{encodeURIComponent(`https://roblox.com{universeIds}&countPerUniverse=1&defaults=true&size=768x432&format=Png`)}`
       }
     ];
 
@@ -276,7 +277,9 @@
       let lastError = null;
       for (const proxy of ROBLOX_PROXIES) {
         try {
-          const res = await fetch(endpointBuilder(proxy));
+          const res = await fetch(endpointBuilder(proxy), {
+            headers: { "Accept-Language": "en-US,en;q=0.9" }
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return await res.json();
         } catch (err) {
@@ -285,6 +288,7 @@
       }
       throw lastError || new Error("All Roblox API proxies unreachable");
     }
+
 
     async function resolveToUniverseId(rawInput) {
       const parsed = extractNumericId(rawInput);
