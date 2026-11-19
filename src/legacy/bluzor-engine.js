@@ -188,7 +188,6 @@
     }
 
     function cacheGamesLocally() {
-Используйте код с осторожностью.
 try {
 localStorage.setItem(STORAGE_KEY_GAMES, JSON.stringify(trackedGames));
 } catch (e) {
