@@ -12,8 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { changeOwnerPasscode, savePortfolio, verifyOwnerPasscode } from "@/lib/portfolio.functions";
 
 const pageMarkup = bodyMarkup
-  .replace("__BLUZOR_VERIFIED_SRC__", verifiedAsset.url)
-  .replace("__BLUZOR_AVATAR_SRC__", avatarAsset.url);
+  .replace("__BLUZOR_VERIFIED_SRC__", "/verified.png")
+  .replace("__BLUZOR_AVATAR_SRC__", "/bluzor_avatar.webp");
 
 const TITLE = "Bluzor — Roblox & Discord Community Manager";
 const DESCRIPTION =
@@ -80,12 +80,20 @@ function Index() {
     // their global functions. It must only run once per page load.
     if (window.__bluzorEngineLoaded) return;
     window.__bluzorEngineLoaded = true;
-    window.__bluzorSounds = { hover: hoverSound.url, click: clickSound.url, music: musicTrack.url };
+    window.__bluzorSounds = {
+      hover: "/ui_hover.mp3",
+      click: "/ui_click.mp3",
+      music: "/background_music.mp3",
+    };
     window.__bluzorCloud = bluzorCloud;
     const script = document.createElement("script");
     script.textContent = engineSource;
     document.body.appendChild(script);
   }, []);
+
+  return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;
+}
+
 
   return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;
 }
