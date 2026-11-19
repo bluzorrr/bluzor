@@ -266,19 +266,20 @@ const anyDigits = cleaned.match(/(\d{5,})/);
 if (anyDigits) return { id: anyDigits[1], isUrl: false };
 return null;
 }
-async function fetchWithFallback(endpointBuilder) {
-let lastError = null;
-for (const proxy of ROBLOX_PROXIES) {
-try {
-const res = await fetch(endpointBuilder(proxy));
-if (!res.ok) throw new Error(HTTP ${res.status});
-return await res.json();
-} catch (err) {
-lastError = err;
-}
-}
-throw lastError || new Error("All Roblox API proxies unreachable");
-}
+    async function fetchWithFallback(endpointBuilder) {
+      let lastError = null;
+      for (const proxy of ROBLOX_PROXIES) {
+        try {
+          const res = await fetch(endpointBuilder(proxy));
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return await res.json();
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("All Roblox API proxies unreachable");
+    }
+
 async function resolveToUniverseId(rawInput) {
 const parsed = extractNumericId(rawInput);
 if (!parsed) throw new Error("Please enter a valid Roblox Game URL, Place ID, or Universe ID.");
