@@ -61,7 +61,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      change_owner_passcode: {
+        Args: { p_next: string; p_passcode: string }
+        Returns: boolean
+      }
+      owner_passcode_ok: { Args: { p_passcode: string }; Returns: boolean }
+      save_portfolio: {
+        Args: { p_baseline_visits?: number; p_games?: Json; p_passcode: string }
+        Returns: Json
+      }
+      verify_owner_passcode: { Args: { p_passcode: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

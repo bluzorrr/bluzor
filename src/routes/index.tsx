@@ -9,7 +9,7 @@ import hoverSound from "@/assets/ui_hover.mp3.asset.json";
 import clickSound from "@/assets/ui_click.mp3.asset.json";
 import musicTrack from "@/assets/background_music.mp3.asset.json";
 import { supabase } from "@/integrations/supabase/client";
-import { changeOwnerPasscode, savePortfolio, verifyOwnerPasscode } from "@/lib/portfolio.functions";
+import type { Json } from "@/integrations/supabase/types";
 
 const pageMarkup = bodyMarkup
   .replace("__BLUZOR_VERIFIED_SRC__", "/verified.png")
@@ -60,10 +60,31 @@ const bluzorCloud: BluzorCloud = {
       updatedAt: data.updated_at,
     };
   },
-  verify: async (passcode) => (await verifyOwnerPasscode({ data: { passcode } })).ok,
-  save: (passcode, payload) => savePortfolio({ data: { passcode, ...payload } }),
-  changePasscode: async (passcode, next) =>
-    (await changeOwnerPasscode({ data: { passcode, next } })).ok,
+  // Passcode checks and owner saves run inside the database, so they work on any host.
+  verify: async (passcode) => {
+    const { data, error } = await supabase.rpc("verify_owner_passcode", { p_passcode: passcode });
+    return !error && data === true;
+  },
+  save: async (passcode, payload) => {
+    const args: { p_passcode: string; p_games?: Json; p_baseline_visits?: number } = {
+      p_passcode: passcode,
+    };
+    if (payload.games) args.p_games = payload.games as Json;
+    if (payload.baselineVisits !== undefined) args.p_baseline_visits = payload.baselineVisits;
+    const { data, error } = await supabase.rpc("save_portfolio", args);
+    if (error || !data || typeof data !== "object" || Array.isArray(data)) {
+      return { ok: false, error: "save_failed", updatedAt: null };
+    }
+    const result = data as { ok?: boolean; error?: string | null; updatedAt?: string | null };
+    return { ok: result.ok === true, error: result.error ?? null, updatedAt: result.updatedAt ?? null };
+  },
+  changePasscode: async (passcode, next) => {
+    const { data, error } = await supabase.rpc("change_owner_passcode", {
+      p_passcode: passcode,
+      p_next: next,
+    });
+    return !error && data === true;
+  },
 };
 
 declare global {
