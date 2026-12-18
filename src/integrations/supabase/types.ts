@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      community_contributions: {
+        Row: {
+          group_id: number
+          member_count: number
+          name: string
+          verified: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: number
+          member_count?: number
+          name: string
+          verified?: boolean
+        }
+        Update: {
+          group_id?: number
+          member_count?: number
+          name?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
       owner_secret: {
         Row: {
           hash: string
@@ -67,7 +89,23 @@ export type Database = {
         Args: { p_next: string; p_passcode: string }
         Returns: boolean
       }
+      load_owner_communities: { Args: { p_passcode: string }; Returns: Json }
       owner_passcode_ok: { Args: { p_passcode: string }; Returns: boolean }
+      private_community_member_total: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      save_owner_community: {
+        Args: {
+          p_id: number
+          p_members?: number
+          p_name?: string
+          p_passcode: string
+          p_remove?: boolean
+          p_verified?: boolean
+        }
+        Returns: boolean
+      }
       save_portfolio: {
         Args: { p_baseline_visits?: number; p_games?: Json; p_passcode: string }
         Returns: Json

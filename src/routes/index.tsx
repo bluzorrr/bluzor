@@ -43,6 +43,9 @@ type BluzorCloud = {
     passcode: string,
     payload: { games?: Record<string, unknown>[]; baselineVisits?: number },
   ) => Promise<{ ok: boolean; error: string | null; updatedAt: string | null }>;
+  communityTotal: () => Promise<number>;
+  loadCommunities: (passcode: string) => Promise<unknown[]>;
+  saveCommunity: (passcode: string, community: { id: string; name: string; memberCount: number; verified: boolean }, remove?: boolean) => Promise<boolean>;
   changePasscode: (passcode: string, next: string) => Promise<boolean>;
 };
 
@@ -77,6 +80,23 @@ const bluzorCloud: BluzorCloud = {
     }
     const result = data as { ok?: boolean; error?: string | null; updatedAt?: string | null };
     return { ok: result.ok === true, error: result.error ?? null, updatedAt: result.updatedAt ?? null };
+  },
+  communityTotal: async () => {
+    const { data, error } = await supabase.rpc("private_community_member_total");
+    if (error) throw error;
+    return Number(data ?? 0);
+  },
+  loadCommunities: async (passcode) => {
+    const { data, error } = await supabase.rpc("load_owner_communities", { p_passcode: passcode });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  },
+  saveCommunity: async (passcode, community, remove = false) => {
+    const { data, error } = await supabase.rpc("save_owner_community", {
+      p_passcode: passcode, p_id: Number(community.id), p_name: community.name,
+      p_members: community.memberCount, p_verified: community.verified, p_remove: remove,
+    });
+    return !error && data === true;
   },
   changePasscode: async (passcode, next) => {
     const { data, error } = await supabase.rpc("change_owner_passcode", {

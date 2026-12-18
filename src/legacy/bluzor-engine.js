@@ -9,6 +9,10 @@
     let ownerPass = sessionStorage.getItem(STORAGE_KEY_OWNER_PASS) || "";
     let cloudPublished = false;
     let cloudUpdatedAt = null;
+    let privateCommunities = [];
+    let privateCommunityMembers = 0;
+    let refreshInProgress = false;
+    const communityCache = new Map();
 
     /**
      * =========================================================================
@@ -84,6 +88,8 @@
         authBtn.title = "Lock Owner Controls";
       } else {
         document.body.classList.remove("owner-unlocked");
+        privateCommunities = [];
+        renderPrivateCommunities();
         isEditMode = false;
         lockIcon.className = "fa-solid fa-lock text-[11px] text-zinc-500";
         lockLabel.textContent = "Owner";
@@ -99,6 +105,8 @@
         sessionStorage.removeItem(STORAGE_KEY_OWNER_SESSION);
         sessionStorage.removeItem(STORAGE_KEY_OWNER_PASS);
         ownerPass = "";
+        privateCommunities = [];
+        renderPrivateCommunities();
         syncOwnerLockUI();
         renderGamesGrid();
         showToast("Portfolio Locked", "Admin controls are now hidden (Public Visitor View).");
@@ -134,6 +142,7 @@
         renderGamesGrid();
         showToast("Owner Mode Unlocked", "You can now add, edit, and organize games.");
         publishLocalGamesIfNeeded();
+        loadPrivateCommunities();
       } else {
         showToast("Access Denied", "Incorrect owner passcode.");
         document.getElementById("owner-passcode-input").value = "";
@@ -277,7 +286,7 @@
       let lastError = null;
       for (const proxy of ROBLOX_PROXIES) {
         try {
-          const res = await fetch(endpointBuilder(proxy));
+          const res = await fetch(endpointBuilder(proxy), { signal: AbortSignal.timeout(1800) });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return await res.json();
         } catch (err) {
@@ -315,12 +324,15 @@
       throw new Error("Could not find a Roblox game matching that URL or ID.");
     }
 
-    async function fetchBatchRobloxTelemetry(universeIds) {
+    async function fetchBatchRobloxTelemetry(universeIds, onCore = null) {
       if (!universeIds || universeIds.length === 0) return {};
       const joined = universeIds.join(",");
 
       const [gamesJson, votesJson, iconsJson, thumbsJson] = await Promise.all([
-        fetchWithFallback((p) => p.gamesInfo(joined)),
+        fetchWithFallback((p) => p.gamesInfo(joined)).then((json) => {
+          if (onCore) onCore((json.data || []).map(gameTelemetry));
+          return json;
+        }),
         fetchWithFallback((p) => p.gamesVotes(joined)).catch(() => ({ data: [] })),
         fetchWithFallback((p) => p.gamesIcons(joined)).catch(() => ({ data: [] })),
         fetchWithFallback((p) => p.gamesThumbnails(joined)).catch(() => ({ data: [] }))
@@ -336,6 +348,9 @@
           name: g.name || "Untitled Roblox Experience",
           description: g.description || "",
           creatorName: g.creator?.name || "Roblox Creator",
+          creatorId: String(g.creator?.id || ""),
+          creatorType: g.creator?.type || "User",
+          creatorVerified: g.creator?.hasVerifiedBadge === true,
           playing: Number(g.playing || 0),
           visits: Number(g.visits || 0),
           favorites: Number(g.favoritedCount || 0),
@@ -373,6 +388,138 @@
       return telemetryMap;
     }
 
+    function gameTelemetry(g) {
+      return { universeId: String(g.id), rootPlaceId: String(g.rootPlaceId || ""), name: g.name,
+        description: g.description, creatorName: g.creator?.name, creatorId: String(g.creator?.id || ""),
+        creatorType: g.creator?.type || "User", creatorVerified: g.creator?.hasVerifiedBadge === true,
+        playing: Number(g.playing || 0), visits: Number(g.visits || 0), favorites: Number(g.favoritedCount || 0) };
+    }
+
+    function applyGameTelemetry(live, snapshot) {
+      const game = snapshot.find((g) => String(g.universeId) === live.universeId);
+      if (!game || !trackedGames.includes(game)) return;
+      Object.assign(game, { name: live.name, description: live.description, creatorName: live.creatorName,
+        creatorId: live.creatorId, creatorType: live.creatorType, creatorVerified: live.creatorVerified,
+        rootPlaceId: live.rootPlaceId || game.placeId, currentCCU: live.playing, visits: live.visits,
+        favorites: live.favorites, peakCCU: Math.max(Number(game.peakCCU || 0), Number(game.manualPeakCcu || 0), live.playing) });
+      if (live.votesFetched) Object.assign(game, { upVotes: live.upVotes, downVotes: live.downVotes });
+      if (live.iconUrl) game.iconUrl = live.iconUrl;
+      if (live.thumbnailUrl) game.thumbnailUrl = live.thumbnailUrl;
+    }
+
+    function uniqueCommunityMembers(games) {
+      const groups = new Map();
+      games.forEach((g) => {
+        if (g.creatorType === "Group" && g.creatorId) groups.set(String(g.creatorId), Math.max(groups.get(String(g.creatorId)) || 0, Number(g.communityMembers || 0)));
+      });
+      return [...groups.values()].reduce((sum, count) => sum + count, 0);
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    function verifiedBadge(verified) {
+      return verified === true ? '<img src="/verified.png" alt="Verified by Roblox" title="Verified by Roblox" class="inline-block w-4 h-4 align-middle" />' : '';
+    }
+
+    async function fetchCommunity(id) {
+      const key = String(id);
+      const cached = communityCache.get(key);
+      if (cached && Date.now() - cached.at < 10000) return cached.value;
+      const value = fetchWithFallback((proxy) => {
+        const url = 'https://groups.roblox.com/v1/groups/' + key;
+        if (proxy.name === 'RoProxy') return 'https://groups.roproxy.com/v1/groups/' + key;
+        if (proxy.name === 'CorsProxy') return 'https://corsproxy.io/?' + encodeURIComponent(url);
+        if (proxy.name === 'AllOrigins') return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+        return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url);
+      }).then((g) => {
+        if (!g.id || typeof g.memberCount !== 'number') throw new Error('Community not found');
+        return { id: String(g.id), name: g.name, memberCount: g.memberCount, verified: g.hasVerifiedBadge === true };
+      });
+      communityCache.set(key, { at: Date.now(), value });
+      try { return await value; } catch (error) { communityCache.delete(key); throw error; }
+    }
+
+    async function refreshGameCommunities(games) {
+      const ids = [...new Set(games.filter((g) => g.creatorType === 'Group' && g.creatorId).map((g) => String(g.creatorId)))];
+      await Promise.all(ids.map(async (id) => {
+        try {
+          const community = await fetchCommunity(id);
+          games.filter((g) => String(g.creatorId) === id && trackedGames.includes(g)).forEach((g) => {
+            g.communityMembers = community.memberCount;
+            g.creatorVerified = community.verified;
+          });
+          renderGamesGrid();
+        } catch (_) {}
+      }));
+    }
+
+    async function loadCommunityTotal() {
+      if (!bluzorCloud) return;
+      try { privateCommunityMembers = await bluzorCloud.communityTotal(); updateAggregateHeroStats(); } catch (_) {}
+    }
+
+    function renderPrivateCommunities() {
+      const list = document.getElementById('private-community-list');
+      list.innerHTML = '';
+      if (!isOwnerUnlocked) return;
+      privateCommunities.forEach((community) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 rounded-lg border border-white/10 p-3 text-zinc-200';
+        const label = document.createElement('span');
+        label.innerHTML = `${escapeHtml(community.name)} ${verifiedBadge(community.verified)} — ${Number(community.memberCount).toLocaleString('en-US')} members`;
+        const button = document.createElement('button');
+        button.textContent = 'Remove';
+        button.className = 'text-crimson-400 text-sm';
+        button.onclick = async () => {
+          if (!requireOwnerAccess()) return;
+          if (await bluzorCloud.saveCommunity(ownerPass, community, true)) { await loadPrivateCommunities(); await loadCommunityTotal(); }
+          else showToast('Not Saved', 'Could not remove community. Unlock Owner mode and try again.');
+        };
+        row.append(label, button); list.appendChild(row);
+      });
+    }
+
+    async function loadPrivateCommunities() {
+      if (!isOwnerUnlocked || !bluzorCloud) return;
+      try {
+        const communities = await bluzorCloud.loadCommunities(ownerPass);
+        if (!isOwnerUnlocked) return;
+        privateCommunities = communities;
+        renderPrivateCommunities();
+      } catch (_) { showToast('Communities Unavailable', 'Unlock Owner mode again to load private communities.'); }
+    }
+
+    async function addContributedCommunity(event) {
+      event.preventDefault();
+      if (!requireOwnerAccess()) return;
+      const input = document.getElementById('community-input');
+      const match = input.value.trim().match(/^(?:https?:\/\/(?:www\.)?roblox\.com\/(?:communities|groups)\/)?(\d+)(?:[\/?#].*)?$/i);
+      if (!match) { showToast('Invalid Community', 'Enter a Roblox community URL or numeric ID.'); return; }
+      const button = document.getElementById('add-community-btn');
+      button.disabled = true; button.textContent = 'Adding...';
+      try {
+        const community = await fetchCommunity(match[1]);
+        if (!isOwnerUnlocked || !await bluzorCloud.saveCommunity(ownerPass, community)) throw new Error('Save failed');
+        input.value = '';
+        await loadPrivateCommunities(); await loadCommunityTotal();
+        showToast('Community Added', 'Saved privately. Only its member count is public.');
+      } catch (_) { showToast('Community Not Added', 'Could not load or save this community. Check its ID and try again.'); }
+      finally { button.disabled = false; button.textContent = 'Add Community'; }
+    }
+
+    async function refreshPrivateCommunityCounts() {
+      if (!isOwnerUnlocked || !bluzorCloud) return;
+      await Promise.all(privateCommunities.map(async (community) => {
+        try {
+          const fresh = await fetchCommunity(community.id);
+          if (isOwnerUnlocked && await bluzorCloud.saveCommunity(ownerPass, fresh)) Object.assign(community, fresh);
+        } catch (_) {}
+      }));
+      renderPrivateCommunities();
+    }
+
     // -------------------------------------------------------------------------
     // LIVE DISCORD INVITE API TRACKER
     // -------------------------------------------------------------------------
@@ -402,7 +549,7 @@
 
       for (const endpoint of endpoints) {
         try {
-          const res = await fetch(endpoint);
+          const res = await fetch(endpoint, { signal: AbortSignal.timeout(1800) });
           if (!res.ok) continue;
           const data = await res.json();
           if (data && typeof data.approximate_member_count === "number") {
@@ -420,13 +567,18 @@
     }
 
     async function refreshAllTrackedGames(showFeedback = false) {
+      if (refreshInProgress) return;
+      refreshInProgress = true;
       const syncIcon = document.getElementById("sync-icon");
       const syncLabel = document.getElementById("sync-label");
       const statusDot = document.getElementById("telemetry-status-dot");
       const statusText = document.getElementById("telemetry-status-text");
 
       if (trackedGames.length === 0) {
+        await refreshPrivateCommunityCounts();
+        await loadCommunityTotal();
         renderGamesGrid();
+        refreshInProgress = false;
         return;
       }
 
@@ -434,42 +586,28 @@
       syncLabel.textContent = "Syncing...";
 
       try {
-        const universeIds = [...new Set(trackedGames.map((g) => String(g.universeId)))];
-        const liveMap = await fetchBatchRobloxTelemetry(universeIds);
-
-        await Promise.all(trackedGames.map(async (game) => {
-          const live = liveMap[String(game.universeId)];
-          if (live) {
-            game.name = live.name;
-            game.description = live.description;
-            game.creatorName = live.creatorName;
-            game.rootPlaceId = live.rootPlaceId || game.placeId;
-            game.currentCCU = live.playing;
-            game.visits = live.visits;
-            game.favorites = live.favorites;
-            if (live.votesFetched) {
-              game.upVotes = live.upVotes;
-              game.downVotes = live.downVotes;
-            }
-            if (live.iconUrl) game.iconUrl = live.iconUrl;
-            if (live.thumbnailUrl) game.thumbnailUrl = live.thumbnailUrl;
-
-            const storedPeak = Number(game.peakCCU || 0);
-            const manualPeak = Number(game.manualPeakCcu || 0);
-            game.peakCCU = Math.max(storedPeak, manualPeak, live.playing);
-          }
-
-          if (game.discordUrl || game.discordInviteCode) {
-            const discordStats = await fetchDiscordInviteCounts(game.discordInviteCode || game.discordUrl);
-            if (discordStats) {
-              game.discordInviteCode = discordStats.inviteCode;
-              game.discordUrl = discordStats.inviteUrl;
-              game.discordLiveMembers = discordStats.memberCount;
-              game.discordLiveOnline = discordStats.onlineCount;
-              game.discordGuildName = discordStats.guildName;
-            }
+        const snapshot = [...trackedGames];
+        const universeIds = [...new Set(snapshot.map((g) => String(g.universeId)))];
+        const discordWork = Promise.all(snapshot.map(async (game) => {
+          if (!(game.discordUrl || game.discordInviteCode)) return;
+          const stats = await fetchDiscordInviteCounts(game.discordInviteCode || game.discordUrl);
+          if (stats && trackedGames.includes(game)) {
+            Object.assign(game, { discordInviteCode: stats.inviteCode, discordUrl: stats.inviteUrl,
+              discordLiveMembers: stats.memberCount, discordLiveOnline: stats.onlineCount, discordGuildName: stats.guildName });
+            renderGamesGrid();
           }
         }));
+        let groupWork = Promise.resolve();
+        const liveMap = await fetchBatchRobloxTelemetry(universeIds, (core) => {
+          core.forEach((live) => applyGameTelemetry(live, snapshot));
+          renderGamesGrid();
+          groupWork = refreshGameCommunities(snapshot);
+        });
+        Object.values(liveMap).forEach((live) => applyGameTelemetry(live, snapshot));
+        renderGamesGrid();
+        await Promise.all([discordWork, groupWork, refreshPrivateCommunityCounts()]);
+        if (isOwnerUnlocked) await publishPortfolio({ games: trackedGames });
+        await loadCommunityTotal();
 
         saveGamesToStorage(false);
         renderGamesGrid();
@@ -489,6 +627,7 @@
           showToast("API Notice", "Could not reach API proxy right now; displaying cached stats.");
         }
       } finally {
+        refreshInProgress = false;
         syncIcon.classList.remove("fa-spin");
         syncLabel.textContent = "Refresh Live Data";
       }
@@ -604,7 +743,7 @@
             <!-- Top Badges -->
             <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
               <span class="px-2.5 py-1 rounded bg-base/90 border border-white/15 font-mono text-[11px] text-zinc-200 truncate max-w-[55%]">
-                By ${game.creatorName || "Roblox Studio"}
+                By ${escapeHtml(game.creatorName || "Roblox Studio")} ${verifiedBadge(game.creatorVerified)}
               </span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-base/90 border border-emerald-500/40 font-mono text-[11px] text-emerald-400 shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -739,16 +878,8 @@
         ? `${totalDiscordOnline.toLocaleString('en-US')} Online Now`
         : "Add Discord Invite to Track";
 
-      const validRatios = trackedGames
-        .map((g) => calculateLikeRatio(g.upVotes, g.downVotes))
-        .filter((r) => r !== null);
-
-      if (validRatios.length > 0) {
-        const avgRatio = (validRatios.reduce((a, b) => a + b, 0) / validRatios.length).toFixed(1);
-        document.getElementById("agg-like-ratio").textContent = `${avgRatio}%`;
-      } else {
-        document.getElementById("agg-like-ratio").textContent = "—";
-      }
+      document.getElementById("agg-community-members").textContent =
+        (uniqueCommunityMembers(trackedGames) + privateCommunityMembers).toLocaleString('en-US');
 
       document.getElementById("agg-games-count").textContent = `${trackedGames.length} ${trackedGames.length === 1 ? 'Game' : 'Games'} Tracked`;
     }
@@ -908,6 +1039,7 @@
           name: live.name,
           description: live.description,
           creatorName: live.creatorName,
+          creatorId: live.creatorId, creatorType: live.creatorType, creatorVerified: live.creatorVerified,
           role,
           currentCCU: live.playing,
           manualPeakCcu: manualPeak,
@@ -992,6 +1124,7 @@
               name: live.name,
               description: live.description,
               creatorName: live.creatorName,
+          creatorId: live.creatorId, creatorType: live.creatorType, creatorVerified: live.creatorVerified,
               role: "Sample Live API Test (Replace With Yours)",
               currentCCU: live.playing,
               manualPeakCcu: live.playing,
@@ -1048,7 +1181,7 @@
 
       document.getElementById("modal-role").textContent = game.role || "Community Manager";
       document.getElementById("modal-game-title").textContent = game.name;
-      document.getElementById("modal-creator").textContent = `By ${game.creatorName || "Roblox Studio"} • Universe #${game.universeId}`;
+      document.getElementById("modal-creator").innerHTML = `By ${escapeHtml(game.creatorName || "Roblox Studio")} ${verifiedBadge(game.creatorVerified)} • Universe #${escapeHtml(game.universeId)}`;
       document.getElementById("modal-current-ccu").textContent = currentCCU.toLocaleString('en-US');
 
       document.getElementById("stat-current-ccu").textContent = currentCCU.toLocaleString('en-US');
@@ -1447,13 +1580,15 @@
       initUiSounds();
       initBackgroundMusic();
       renderGamesGrid();
+      loadPrivateCommunities();
+      loadCommunityTotal();
 
       loadPortfolioFromCloud().then((changed) => {
         if (changed) {
           renderGamesGrid();
           updateAggregateHeroStats();
         }
-        if (trackedGames.length > 0) refreshAllTrackedGames(false);
+        refreshAllTrackedGames(false);
         publishLocalGamesIfNeeded();
       });
 
@@ -1461,7 +1596,7 @@
         if (document.hidden) return;
         // Visitors pick up newly added games without reloading; the owner's own edits are already local.
         if (!isOwnerUnlocked && (await loadPortfolioFromCloud())) renderGamesGrid();
-        if (trackedGames.length > 0) refreshAllTrackedGames(false);
+        refreshAllTrackedGames(false);
       }, 10000);
     }
 

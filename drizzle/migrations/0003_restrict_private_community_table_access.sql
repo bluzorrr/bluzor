@@ -1,0 +1,1 @@
+REVOKE ALL ON TABLE public.community_contributions FROM PUBLIC, anon, authenticated;

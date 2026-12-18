@@ -131,11 +131,23 @@
           <div id="agg-discord-online" class="font-mono text-xs text-emerald-400 mt-1">0 Online Across Servers</div>
         </div>
         <div class="bg-surface/95 backdrop-blur-sm p-4 sm:p-6 hover:bg-elevated/90 transition-colors duration-300">
-          <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Avg Approval Ratio</div>
-          <div id="agg-like-ratio" class="font-display font-bold text-xl sm:text-3xl text-white">—</div>
+          <div class="font-mono text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Total Roblox Community Members Contributed</div>
+          <div id="agg-community-members" class="font-display font-bold text-xl sm:text-3xl text-white">0</div>
           <div id="agg-games-count" class="font-mono text-xs text-crimson-400 mt-1">0 Games Tracked</div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="owner-communities" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div class="rounded-xl bg-surface border border-white/10 p-6">
+      <h2 class="font-display font-bold text-xl text-white">Private Contributed Communities</h2>
+      <p class="text-sm text-zinc-400 mt-2 mb-4">Only you can see this list. Their members count toward the public total.</p>
+      <form onsubmit="addContributedCommunity(event)" class="flex flex-wrap gap-3">
+        <input id="community-input" aria-label="Roblox community URL or ID" placeholder="Roblox community URL or ID" required class="min-w-0 flex-1 rounded-lg bg-base border border-white/20 px-4 py-3 text-white" />
+        <button id="add-community-btn" type="submit" class="rounded-lg bg-crimson-600 px-4 py-3 text-white font-semibold">Add Community</button>
+      </form>
+      <div id="private-community-list" class="space-y-3 mt-4"></div>
     </div>
   </section>
 

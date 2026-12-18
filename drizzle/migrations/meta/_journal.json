@@ -15,6 +15,20 @@
       "when": 1795140793031,
       "tag": "0001_owner_passcode_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797617303378,
+      "tag": "0002_private_community_contributions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797617509445,
+      "tag": "0003_restrict_private_community_table_access",
+      "breakpoints": true
     }
   ]
 }
