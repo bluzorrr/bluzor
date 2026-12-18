@@ -21,6 +21,7 @@ export type Database = {
           salt: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           hash: string
           id?: string
@@ -42,6 +43,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           baseline_visits?: number
           games?: Json | null
