@@ -11,6 +11,31 @@ function source(name: string) {
 }
 
 describe("Roblox contribution rules", () => {
+  it("ranks games by current CCU while retaining their original edit indices", () => {
+    const context = vm.createContext({});
+    vm.runInContext(source("compareGameCCU"), context);
+    expect(vm.runInContext(`[{game:{currentCCU:4,universeId:'1'},globalIndex:0},{game:{currentCCU:99,universeId:'2'},globalIndex:1}].sort(compareGameCCU).map(g=>g.globalIndex)`, context)).toEqual([1, 0]);
+  });
+
+  it("sorts communities by members and shows five per page with global ranks", () => {
+    const context = vm.createContext({});
+    vm.runInContext(source("communityPageData"), context);
+    const page = vm.runInContext(`communityPageData(Array.from({length:7},(_,i)=>({id:String(i+1),name:'Group '+(i+1),memberCount:i*10})), '', 2)`, context);
+    expect(page.items.map((item: {rank: number}) => item.rank)).toEqual([6, 7]);
+    expect(page.items.map((item: {community: {id: string}}) => item.community.id)).toEqual(['2', '1']);
+    expect(page.pages).toBe(2);
+    expect(vm.runInContext(`communityPageData(Array.from({length:7},(_,i)=>({id:String(i+1),name:'Group '+(i+1),memberCount:i*10})), '', 1).items.length`, context)).toBe(5);
+  });
+
+  it("searches community names and IDs and clamps an empty result to page one", () => {
+    const context = vm.createContext({});
+    vm.runInContext(source("communityPageData"), context);
+    vm.runInContext(`var groups=[{id:'123',name:'Test Studio',memberCount:10},{id:'456',name:'Other',memberCount:20}]`, context);
+    expect(vm.runInContext(`communityPageData(groups,'STUDIO',1).items[0].community.id`, context)).toBe('123');
+    expect(vm.runInContext(`communityPageData(groups,'456',1).items[0].rank`, context)).toBe(1);
+    expect(vm.runInContext(`communityPageData(groups,'missing',9).page`, context)).toBe(1);
+    expect(vm.runInContext(`communityPageData(groups,'missing',9).total`, context)).toBe(0);
+  });
   it("counts each Roblox community once and excludes individual owners", () => {
     const context = vm.createContext({});
     vm.runInContext(source("uniqueCommunityMembers"), context);

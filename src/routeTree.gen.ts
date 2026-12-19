@@ -10,33 +10,70 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiCommunityRouteImport } from './routes/api/community'
+import { Route as ApiRobloxBatchRouteImport } from './routes/api/roblox-batch'
+import { Route as ApiPublicRobloxRefreshRouteImport } from './routes/api/public/roblox-refresh'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCommunityRoute = ApiCommunityRouteImport.update({
+  id: '/api/community',
+  path: '/api/community',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRobloxBatchRoute = ApiRobloxBatchRouteImport.update({
+  id: '/api/roblox-batch',
+  path: '/api/roblox-batch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRobloxRefreshRoute = ApiPublicRobloxRefreshRouteImport.update({
+  id: '/api/public/roblox-refresh',
+  path: '/api/public/roblox-refresh',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/community': typeof ApiCommunityRoute
+  '/api/roblox-batch': typeof ApiRobloxBatchRoute
+  '/api/public/roblox-refresh': typeof ApiPublicRobloxRefreshRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/community': typeof ApiCommunityRoute
+  '/api/roblox-batch': typeof ApiRobloxBatchRoute
+  '/api/public/roblox-refresh': typeof ApiPublicRobloxRefreshRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/community': typeof ApiCommunityRoute
+  '/api/roblox-batch': typeof ApiRobloxBatchRoute
+  '/api/public/roblox-refresh': typeof ApiPublicRobloxRefreshRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/api/community' | '/api/roblox-batch' | '/api/public/roblox-refresh'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    '/' | '/api/community' | '/api/roblox-batch' | '/api/public/roblox-refresh'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/community'
+    | '/api/roblox-batch'
+    | '/api/public/roblox-refresh'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiCommunityRoute: typeof ApiCommunityRoute
+  ApiRobloxBatchRoute: typeof ApiRobloxBatchRoute
+  ApiPublicRobloxRefreshRoute: typeof ApiPublicRobloxRefreshRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +85,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/community': {
+      id: '/api/community'
+      path: '/api/community'
+      fullPath: '/api/community'
+      preLoaderRoute: typeof ApiCommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/roblox-batch': {
+      id: '/api/roblox-batch'
+      path: '/api/roblox-batch'
+      fullPath: '/api/roblox-batch'
+      preLoaderRoute: typeof ApiRobloxBatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/roblox-refresh': {
+      id: '/api/public/roblox-refresh'
+      path: '/api/public/roblox-refresh'
+      fullPath: '/api/public/roblox-refresh'
+      preLoaderRoute: typeof ApiPublicRobloxRefreshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiCommunityRoute: ApiCommunityRoute,
+  ApiRobloxBatchRoute: ApiRobloxBatchRoute,
+  ApiPublicRobloxRefreshRoute: ApiPublicRobloxRefreshRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

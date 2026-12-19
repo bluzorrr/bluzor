@@ -20,6 +20,10 @@ const DESCRIPTION =
   "Scaling and Improving Roblox Games. Live-tracked Roblox games, My Games, and Discord community operations by Bluzor.";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { communitySearch?: string; communityPage?: number } => ({
+    ...(typeof search["communitySearch"] === "string" ? { communitySearch: search["communitySearch"] } : {}),
+    ...(Number.isFinite(Number(search["communityPage"])) ? { communityPage: Number(search["communityPage"]) } : {}),
+  }),
   head: () => ({
     meta: [
       { title: TITLE },

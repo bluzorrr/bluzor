@@ -13,6 +13,8 @@
     let privateCommunityMembers = 0;
     let refreshInProgress = false;
     const communityCache = new Map();
+    let communitySearch = '';
+    let communityPage = 1;
 
     /**
      * =========================================================================
@@ -329,13 +331,13 @@
       const joined = universeIds.join(",");
 
       const [gamesJson, votesJson, iconsJson, thumbsJson] = await Promise.all([
-        fetchWithFallback((p) => p.gamesInfo(joined)).then((json) => {
+        fetchRobloxBatch('games', joined, (p) => p.gamesInfo(joined)).then((json) => {
           if (onCore) onCore((json.data || []).map(gameTelemetry));
           return json;
         }),
-        fetchWithFallback((p) => p.gamesVotes(joined)).catch(() => ({ data: [] })),
-        fetchWithFallback((p) => p.gamesIcons(joined)).catch(() => ({ data: [] })),
-        fetchWithFallback((p) => p.gamesThumbnails(joined)).catch(() => ({ data: [] }))
+        fetchRobloxBatch('votes', joined, (p) => p.gamesVotes(joined)).catch(() => ({ data: [] })),
+        fetchRobloxBatch('icons', joined, (p) => p.gamesIcons(joined)).catch(() => ({ data: [] })),
+        fetchRobloxBatch('thumbnails', joined, (p) => p.gamesThumbnails(joined)).catch(() => ({ data: [] }))
       ]);
 
       const telemetryMap = {};
@@ -388,6 +390,14 @@
       return telemetryMap;
     }
 
+    async function fetchRobloxBatch(kind, ids, fallback) {
+      try {
+        const response = await fetch('/api/roblox-batch?kind=' + kind + '&ids=' + encodeURIComponent(ids), { signal: AbortSignal.timeout(6000) });
+        if (!response.ok) throw new Error('Lookup unavailable');
+        return await response.json();
+      } catch (_) { return fetchWithFallback(fallback); }
+    }
+
     function gameTelemetry(g) {
       return { universeId: String(g.id), rootPlaceId: String(g.rootPlaceId || ""), name: g.name,
         description: g.description, creatorName: g.creator?.name, creatorId: String(g.creator?.id || ""),
@@ -427,16 +437,21 @@
       const key = String(id);
       const cached = communityCache.get(key);
       if (cached && Date.now() - cached.at < 10000) return cached.value;
-      const value = fetchWithFallback((proxy) => {
+      const value = fetch('/api/community?id=' + encodeURIComponent(key), { signal: AbortSignal.timeout(6000) }).then(async (response) => {
+        if (!response.ok) throw new Error('Community lookup unavailable');
+        const community = await response.json();
+        if (String(community.id) !== key || typeof community.memberCount !== 'number') throw new Error('Community ID mismatch');
+        return community;
+      }).catch(() => fetchWithFallback((proxy) => {
         const url = 'https://groups.roblox.com/v1/groups/' + key;
         if (proxy.name === 'RoProxy') return 'https://groups.roproxy.com/v1/groups/' + key;
         if (proxy.name === 'CorsProxy') return 'https://corsproxy.io/?' + encodeURIComponent(url);
         if (proxy.name === 'AllOrigins') return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
         return 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url);
       }).then((g) => {
-        if (!g.id || typeof g.memberCount !== 'number') throw new Error('Community not found');
+        if (String(g.id) !== key || typeof g.memberCount !== 'number') throw new Error('Community not found');
         return { id: String(g.id), name: g.name, memberCount: g.memberCount, verified: g.hasVerifiedBadge === true };
-      });
+      }));
       communityCache.set(key, { at: Date.now(), value });
       try { return await value; } catch (error) { communityCache.delete(key); throw error; }
     }
@@ -464,11 +479,18 @@
       const list = document.getElementById('private-community-list');
       list.innerHTML = '';
       if (!isOwnerUnlocked) return;
-      privateCommunities.forEach((community) => {
+      const page = communityPageData(privateCommunities, communitySearch, communityPage);
+      communityPage = page.page;
+      document.getElementById('community-page-label').textContent = `Page ${page.page} of ${page.pages} · ${page.total} communities`;
+      document.getElementById('community-prev').disabled = page.page === 1;
+      document.getElementById('community-next').disabled = page.page === page.pages;
+      if (!page.total) list.textContent = communitySearch ? 'No matching communities.' : 'No communities added yet.';
+      page.items.forEach(({ community, rank }) => {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-3 rounded-lg border border-white/10 p-3 text-zinc-200';
         const label = document.createElement('span');
-        label.innerHTML = `${escapeHtml(community.name)} ${verifiedBadge(community.verified)} — ${Number(community.memberCount).toLocaleString('en-US')} members`;
+        label.className = 'min-w-0 break-words';
+        label.innerHTML = `#${rank} ${escapeHtml(community.name)} ${verifiedBadge(community.verified)} — ${Number(community.memberCount).toLocaleString('en-US')} members`;
         const button = document.createElement('button');
         button.textContent = 'Remove';
         button.className = 'text-crimson-400 text-sm';
@@ -479,6 +501,34 @@
         };
         row.append(label, button); list.appendChild(row);
       });
+    }
+
+    function communityPageData(communities, search, requestedPage) {
+      const query = String(search || '').trim().toLowerCase();
+      const ranked = [...communities].sort((a, b) => Number(b.memberCount || 0) - Number(a.memberCount || 0) || String(a.id).localeCompare(String(b.id)))
+        .map((community, index) => ({ community, rank: index + 1 }))
+        .filter(({ community }) => !query || String(community.name).toLowerCase().includes(query) || String(community.id).includes(query));
+      const pages = Math.max(1, Math.ceil(ranked.length / 5));
+      const page = Math.max(1, Math.min(pages, requestedPage || 1));
+      return { items: ranked.slice((page - 1) * 5, page * 5), page, pages, total: ranked.length };
+    }
+
+    function setCommunitySearch(value) {
+      communitySearch = value;
+      communityPage = 1;
+      const url = new URL(location.href);
+      if (value) url.searchParams.set('communitySearch', value); else url.searchParams.delete('communitySearch');
+      url.searchParams.delete('communityPage');
+      history.replaceState(null, '', url);
+      renderPrivateCommunities();
+    }
+
+    function changeCommunityPage(delta) {
+      communityPage += delta;
+      renderPrivateCommunities();
+      const url = new URL(location.href);
+      url.searchParams.set('communityPage', communityPage);
+      history.replaceState(null, '', url);
     }
 
     async function loadPrivateCommunities() {
@@ -505,7 +555,7 @@
         input.value = '';
         await loadPrivateCommunities(); await loadCommunityTotal();
         showToast('Community Added', 'Saved privately. Only its member count is public.');
-      } catch (_) { showToast('Community Not Added', 'Could not load or save this community. Check its ID and try again.'); }
+      } catch (_) { showToast('Community Not Added', 'Roblox lookup or saving is temporarily unavailable. Your ID may be correct; try again shortly.'); }
       finally { button.disabled = false; button.textContent = 'Add Community'; }
     }
 
@@ -755,7 +805,7 @@
             <div class="absolute bottom-3.5 left-4 right-4 flex items-end gap-3.5">
               ${iconHtml}
               <div class="min-w-0 flex-1">
-                <div class="font-mono text-[11px] text-crimson-400 font-semibold truncate">${game.role || "Community Manager"}</div>
+                <div class="font-mono text-[11px] text-crimson-400 font-semibold truncate">#${localIndex + 1} · ${game.role || "Community Manager"}</div>
                 <h3 class="font-display font-bold text-xl sm:text-2xl text-white group-hover:text-crimson-400 transition-colors truncate">
                   ${game.name}
                 </h3>
@@ -823,6 +873,9 @@
         }
       });
 
+      managedEntries.sort(compareGameCCU);
+      personalEntries.sort(compareGameCCU);
+
       // Render Managed Games
       if (managedEntries.length === 0) {
         managedGrid.classList.add("hidden");
@@ -849,6 +902,10 @@
 
       attachCardSpotlightListeners();
       updateAggregateHeroStats();
+    }
+
+    function compareGameCCU(a, b) {
+      return Number(b.game.currentCCU || 0) - Number(a.game.currentCCU || 0) || String(a.game.universeId).localeCompare(String(b.game.universeId));
     }
 
     function updateAggregateHeroStats() {
@@ -1573,6 +1630,10 @@
     }
 
     function bootBluzorPortfolio() {
+      const search = new URL(location.href).searchParams;
+      communitySearch = search.get('communitySearch') || '';
+      communityPage = Number(search.get('communityPage')) || 1;
+      document.getElementById('community-search').value = communitySearch;
       document.getElementById("year").textContent = new Date().getFullYear();
       syncOwnerLockUI();
       initAmbientCanvas();

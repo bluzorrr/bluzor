@@ -19,6 +19,7 @@ export type Database = {
           group_id: number
           member_count: number
           name: string
+          stats_updated_at: string
           verified: boolean
         }
         ComputedFields: never
@@ -26,12 +27,14 @@ export type Database = {
           group_id: number
           member_count?: number
           name: string
+          stats_updated_at?: string
           verified?: boolean
         }
         Update: {
           group_id?: number
           member_count?: number
           name?: string
+          stats_updated_at?: string
           verified?: boolean
         }
         Relationships: []
@@ -85,6 +88,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_background_game_stats: {
+        Args: { p_stats: Json }
+        Returns: undefined
+      }
       change_owner_passcode: {
         Args: { p_next: string; p_passcode: string }
         Returns: boolean

@@ -29,6 +29,13 @@
       "when": 1797617509445,
       "tag": "0003_restrict_private_community_table_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797692157676,
+      "tag": "0004_background_roblox_tracking",
+      "breakpoints": true
     }
   ]
 }

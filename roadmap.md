@@ -1,6 +1,7 @@
 # Roadmap
-- [ ] Replace approval aggregate with unique Roblox community members
-- [ ] Add secure owner-only contributed communities
-- [ ] Show Roblox verified creator/community badges
-- [ ] Refresh game stats without waiting for slow supplementary requests
-- [ ] Test privacy, totals, refresh and owner controls
+- [x] Finish private contributions, public unique-member totals, verified badges, and parallel refresh
+- [ ] Reliable community lookup, graceful API failure handling, search, ranked five-item pages
+- [ ] Sort games by current CCU
+- [ ] Persist background Roblox stats and community counts without visitors
+- [ ] Activate every-minute background schedule (1,440 daily checks)
+- [ ] Test controls, privacy, ordering, and background persistence; check in changes
