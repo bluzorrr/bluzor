@@ -805,7 +805,7 @@
             <div class="absolute bottom-3.5 left-4 right-4 flex items-end gap-3.5">
               ${iconHtml}
               <div class="min-w-0 flex-1">
-                <div class="font-mono text-[11px] text-crimson-400 font-semibold truncate">#${localIndex + 1} · ${game.role || "Community Manager"}</div>
+                <div class="font-mono text-[11px] text-crimson-400 font-semibold truncate">${game.role || "Community Manager"}</div>
                 <h3 class="font-display font-bold text-xl sm:text-2xl text-white group-hover:text-crimson-400 transition-colors truncate">
                   ${game.name}
                 </h3>
