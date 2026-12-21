@@ -37,7 +37,8 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type CloudPortfolio = { games: unknown[] | null; baselineVisits: number; updatedAt: string | null };
+type WebsiteStyle = "normal" | "christmas" | "halloween" | "epic";
+type CloudPortfolio = { games: unknown[] | null; baselineVisits: number; updatedAt: string | null; websiteStyle: WebsiteStyle };
 
 // Bridge the original page script uses to read the shared games and make owner-only saves.
 type BluzorCloud = {
@@ -48,6 +49,7 @@ type BluzorCloud = {
     payload: { games?: Record<string, unknown>[]; baselineVisits?: number },
   ) => Promise<{ ok: boolean; error: string | null; updatedAt: string | null }>;
   communityTotal: () => Promise<number>;
+  setStyle: (passcode: string, style: WebsiteStyle) => Promise<boolean>;
   loadCommunities: (passcode: string) => Promise<unknown[]>;
   saveCommunity: (passcode: string, community: { id: string; name: string; memberCount: number; verified: boolean }, remove?: boolean) => Promise<boolean>;
   changePasscode: (passcode: string, next: string) => Promise<boolean>;
@@ -57,7 +59,7 @@ const bluzorCloud: BluzorCloud = {
   load: async () => {
     const { data, error } = await supabase
       .from("portfolio")
-      .select("games, baseline_visits, updated_at")
+      .select("games, baseline_visits, updated_at, website_style")
       .eq("id", "main")
       .maybeSingle();
     if (error || !data) return null;
@@ -65,9 +67,14 @@ const bluzorCloud: BluzorCloud = {
       games: Array.isArray(data.games) ? (data.games as unknown[]) : null,
       baselineVisits: Number(data.baseline_visits ?? 0),
       updatedAt: data.updated_at,
+      websiteStyle: data.website_style as WebsiteStyle,
     };
   },
   // Passcode checks and owner saves run inside the database, so they work on any host.
+  setStyle: async (passcode, style) => {
+    const { data, error } = await supabase.rpc("set_website_style", { p_passcode: passcode, p_style: style });
+    return !error && data === true;
+  },
   verify: async (passcode) => {
     const { data, error } = await supabase.rpc("verify_owner_passcode", { p_passcode: passcode });
     return !error && data === true;

@@ -139,6 +139,23 @@
     </div>
   </section>
 
+  <div id="seasonal-decor" aria-hidden="true"></div>
+  <section id="owner-styles" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+    <div class="style-settings">
+      <div>
+        <h2 class="font-display font-bold text-xl text-foreground">Website Style</h2>
+        <p class="text-sm text-muted-foreground mt-2">Your choice applies to everyone. Choose Normal to turn seasonal styling off.</p>
+      </div>
+      <div class="style-options" role="group" aria-label="Website style">
+        <button type="button" data-style="normal" aria-pressed="true" onclick="changeWebsiteStyle('normal')">Normal</button>
+        <button type="button" data-style="christmas" aria-pressed="false" onclick="changeWebsiteStyle('christmas')">Christmas</button>
+        <button type="button" data-style="halloween" aria-pressed="false" onclick="changeWebsiteStyle('halloween')">Halloween</button>
+        <button type="button" data-style="epic" aria-pressed="false" onclick="changeWebsiteStyle('epic')">Epic Face</button>
+      </div>
+      <p id="website-style-status" class="text-sm text-muted-foreground" role="status">Current style: Normal</p>
+    </div>
+  </section>
+
   <section id="owner-communities" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
     <div class="rounded-xl bg-surface border border-white/10 p-6">
       <h2 class="font-display font-bold text-xl text-white">Private Contributed Communities</h2>

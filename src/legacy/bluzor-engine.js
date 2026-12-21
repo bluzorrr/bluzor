@@ -15,6 +15,52 @@
     const communityCache = new Map();
     let communitySearch = '';
     let communityPage = 1;
+    let websiteStyle = 'normal';
+    let styleSaving = false;
+
+    function normalizeWebsiteStyle(style) {
+      return ['normal', 'christmas', 'halloween', 'epic'].includes(style) ? style : 'normal';
+    }
+
+    function applyWebsiteStyle(style) {
+      websiteStyle = normalizeWebsiteStyle(style);
+      document.body.dataset.websiteStyle = websiteStyle;
+      document.querySelectorAll('[data-style]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.style === websiteStyle));
+      });
+      const names = { normal: 'Normal', christmas: 'Christmas', halloween: 'Halloween', epic: 'Epic Face' };
+      const status = document.getElementById('website-style-status');
+      if (status && !styleSaving) status.textContent = 'Current style: ' + names[websiteStyle];
+      const decor = document.getElementById('seasonal-decor');
+      if (!decor) return;
+      if (websiteStyle === 'normal') { decor.innerHTML = ''; return; }
+      const symbols = websiteStyle === 'christmas' ? ['❄', '✦', '❄', '✧', '❄', '✦'] : ['🦇', '✧', '🦇', '✧', '🦇', '✧'];
+      decor.innerHTML = websiteStyle === 'epic'
+        ? '<div class="epic-face"><span class="epic-eyes"></span><span class="epic-smile"></span></div><div class="season-stamp">EPIC MODE</div>'
+        : symbols.map((symbol, i) => '<span class="season-particle" style="--i:' + i + '">' + symbol + '</span>').join('') + '<div class="season-stamp">' + (websiteStyle === 'christmas' ? '❄ MERRY CHRISTMAS' : '☾ HAPPY HALLOWEEN') + '</div>';
+    }
+
+    async function changeWebsiteStyle(style) {
+      if (!isOwnerUnlocked || !bluzorCloud || styleSaving) return false;
+      style = normalizeWebsiteStyle(style);
+      styleSaving = true;
+      const buttons = document.querySelectorAll('[data-style]');
+      buttons.forEach(button => button.disabled = true);
+      const status = document.getElementById('website-style-status');
+      status.textContent = 'Saving style for everyone…';
+      try {
+        if (!await bluzorCloud.setStyle(ownerPass, style)) throw new Error('Style not saved');
+        applyWebsiteStyle(style);
+        status.textContent = 'Saved for everyone. Open pages update within 10 seconds.';
+        return true;
+      } catch (error) {
+        status.textContent = 'Could not save the style. Your previous style is unchanged. Try again.';
+        return false;
+      } finally {
+        styleSaving = false;
+        buttons.forEach(button => button.disabled = false);
+      }
+    }
 
     /**
      * =========================================================================
@@ -253,6 +299,7 @@
       try {
         const row = await bluzorCloud.load();
         if (!row) return false;
+        if (!styleSaving) applyWebsiteStyle(row.websiteStyle);
         if (typeof row.baselineVisits === "number" && row.baselineVisits !== legacyVisitsOffset) {
           legacyVisitsOffset = row.baselineVisits;
           try { localStorage.setItem(STORAGE_KEY_BASELINE, String(legacyVisitsOffset)); } catch (e) {}
@@ -1640,6 +1687,7 @@
       initScrollReveals();
       initUiSounds();
       initBackgroundMusic();
+      applyWebsiteStyle('normal');
       renderGamesGrid();
       loadPrivateCommunities();
       loadCommunityTotal();
@@ -1657,6 +1705,9 @@
         if (document.hidden) return;
         // Visitors pick up newly added games without reloading; the owner's own edits are already local.
         if (!isOwnerUnlocked && (await loadPortfolioFromCloud())) renderGamesGrid();
+        else if (isOwnerUnlocked && !styleSaving) {
+          try { const row = await bluzorCloud?.load(); if (row) applyWebsiteStyle(row.websiteStyle); } catch (e) {}
+        }
         refreshAllTrackedGames(false);
       }, 10000);
     }

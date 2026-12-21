@@ -67,6 +67,7 @@ export type Database = {
           games: Json | null
           id: string
           updated_at: string
+          website_style: string
         }
         ComputedFields: never
         Insert: {
@@ -74,12 +75,14 @@ export type Database = {
           games?: Json | null
           id?: string
           updated_at?: string
+          website_style?: string
         }
         Update: {
           baseline_visits?: number
           games?: Json | null
           id?: string
           updated_at?: string
+          website_style?: string
         }
         Relationships: []
       }
@@ -116,6 +119,10 @@ export type Database = {
       save_portfolio: {
         Args: { p_baseline_visits?: number; p_games?: Json; p_passcode: string }
         Returns: Json
+      }
+      set_website_style: {
+        Args: { p_passcode: string; p_style: string }
+        Returns: boolean
       }
       verify_owner_passcode: { Args: { p_passcode: string }; Returns: boolean }
     }
