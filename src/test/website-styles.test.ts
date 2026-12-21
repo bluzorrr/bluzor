@@ -13,6 +13,8 @@ function context(unlocked = true, save = async () => true) {
   const body = { dataset: {} };
   const ctx = vm.createContext({
     websiteStyle: 'normal', styleSaving: false, isOwnerUnlocked: unlocked, ownerPass: 'test-only',
+    syncStyleMusic: () => {}, escapeHtml: (value: string) => value,
+    window: { __bluzorEpicFace: '/test-face.webp' },
     bluzorCloud: { setStyle: save },
     document: { body, querySelectorAll: () => [], getElementById: (id: string) => id === 'seasonal-decor' ? decor : status },
   });

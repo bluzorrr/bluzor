@@ -23,8 +23,10 @@
     }
 
     function applyWebsiteStyle(style) {
+      const changed = websiteStyle !== normalizeWebsiteStyle(style);
       websiteStyle = normalizeWebsiteStyle(style);
       document.body.dataset.websiteStyle = websiteStyle;
+      syncStyleMusic();
       document.querySelectorAll('[data-style]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.style === websiteStyle));
       });
@@ -34,10 +36,16 @@
       const decor = document.getElementById('seasonal-decor');
       if (!decor) return;
       if (websiteStyle === 'normal') { decor.innerHTML = ''; return; }
-      const symbols = websiteStyle === 'christmas' ? ['❄', '✦', '❄', '✧', '❄', '✦'] : ['🦇', '✧', '🦇', '✧', '🦇', '✧'];
-      decor.innerHTML = websiteStyle === 'epic'
-        ? '<div class="epic-face"><span class="epic-eyes"></span><span class="epic-smile"></span></div><div class="season-stamp">EPIC MODE</div>'
-        : symbols.map((symbol, i) => '<span class="season-particle" style="--i:' + i + '">' + symbol + '</span>').join('') + '<div class="season-stamp">' + (websiteStyle === 'christmas' ? '❄ MERRY CHRISTMAS' : '☾ HAPPY HALLOWEEN') + '</div>';
+      if (!changed && decor.innerHTML) return;
+      const particles = (symbols, count) => Array.from({ length: count }, (_, i) => '<span class="season-particle" style="--i:' + i + ';--x:' + ((i * 37) % 100) + '%">' + symbols[i % symbols.length] + '</span>').join('');
+      if (websiteStyle === 'christmas') {
+        decor.innerHTML = '<div class="winter-lights">' + Array.from({ length: 24 }, (_, i) => '<span style="--i:' + i + '"></span>').join('') + '</div>' + particles(['❄', '✦', '❅'], 24) + '<div class="winter-corner">🎄<span>🎁</span></div><div class="snow-bank"></div><div class="season-stamp">❄ MERRY CHRISTMAS</div>';
+      } else if (websiteStyle === 'halloween') {
+        decor.innerHTML = '<div class="haunted-moon"></div><div class="haunted-web web-left"></div><div class="haunted-web web-right"></div>' + particles(['🦇', '🦇', '✧'], 9) + '<div class="haunted-pumpkins">🎃<span>🎃</span></div><div class="haunted-fog"></div><div class="season-stamp">☾ HAPPY HALLOWEEN</div>';
+      } else {
+        const face = escapeHtml(window.__bluzorEpicFace || '');
+        decor.innerHTML = '<img class="epic-sticker epic-main" src="' + face + '" width="718" height="718" alt=""><img class="epic-sticker epic-small" src="' + face + '" width="718" height="718" alt="">' + particles(['✦', '★', '✧'], 12) + '<div class="season-stamp">★ EPIC MODE ★</div>';
+      }
     }
 
     async function changeWebsiteStyle(style) {
@@ -1617,6 +1625,12 @@
       document.addEventListener("click", (e) => {
         const target = e.target.closest && e.target.closest(selector);
         if (!target || target.disabled) return;
+        if (websiteStyle !== 'normal' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          target.classList.remove('style-click');
+          void target.offsetWidth;
+          target.classList.add('style-click');
+          setTimeout(() => target.classList.remove('style-click'), 550);
+        }
         playClick();
       }, true);
     }
@@ -1627,6 +1641,23 @@
     const MUSIC_PREF_KEY = "bluzor_music_enabled";
     let backgroundMusic = null;
     let musicEnabled = true;
+    let currentMusicSource = '';
+
+    function styleMusicSource(style) {
+      const sounds = window.__bluzorSounds || {};
+      return (sounds.styles || {})[normalizeWebsiteStyle(style)] || sounds.music || '';
+    }
+
+    function syncStyleMusic() {
+      if (!backgroundMusic) return;
+      const src = styleMusicSource(websiteStyle);
+      if (!src || currentMusicSource === src) return;
+      backgroundMusic.pause();
+      currentMusicSource = src;
+      backgroundMusic.src = src;
+      backgroundMusic.load();
+      playBackgroundMusic();
+    }
 
     function syncMusicToggleUI() {
       const btn = document.getElementById("music-toggle");
@@ -1656,11 +1687,12 @@
     }
 
     function initBackgroundMusic() {
-      const src = (window.__bluzorSounds || {}).music;
+      const src = styleMusicSource(websiteStyle);
       try { musicEnabled = localStorage.getItem(MUSIC_PREF_KEY) !== "0"; } catch (e) {}
       syncMusicToggleUI();
       if (!src) return;
       backgroundMusic = new Audio(src);
+      currentMusicSource = src;
       backgroundMusic.loop = true;
       backgroundMusic.preload = "auto";
       backgroundMusic.volume = 0.25;

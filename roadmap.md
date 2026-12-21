@@ -7,3 +7,6 @@
 - [x] Test controls, privacy, ordering, and background persistence; check in changes
 - [x] Add four shared website styles and owner-only selection
 - [x] Verify shared persistence, access rules, theme visuals, and Normal restoration
+- [ ] Strengthen seasonal decorations and use the supplied Epic Face image
+- [ ] Add distinct seasonal music and button animations while keeping mute preferences
+- [ ] Check all four styles, music switching, reduced motion, and phone layout

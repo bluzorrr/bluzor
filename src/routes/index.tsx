@@ -8,6 +8,7 @@ import avatarAsset from "@/assets/bluzor_avatar.webp.asset.json";
 import hoverSound from "@/assets/ui_hover.mp3.asset.json";
 import clickSound from "@/assets/ui_click.mp3.asset.json";
 import musicTrack from "@/assets/background_music.mp3.asset.json";
+import epicFace from "@/assets/epic_smiley.webp.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -121,7 +122,8 @@ const bluzorCloud: BluzorCloud = {
 declare global {
   interface Window {
     __bluzorEngineLoaded?: boolean;
-    __bluzorSounds?: { hover: string; click: string; music: string };
+    __bluzorSounds?: { hover: string; click: string; music: string; styles?: Partial<Record<WebsiteStyle, string>> };
+    __bluzorEpicFace?: string;
     __bluzorCloud?: BluzorCloud;
   }
 }
@@ -132,6 +134,7 @@ function Index() {
     // their global functions. It must only run once per page load.
     if (window.__bluzorEngineLoaded) return;
     window.__bluzorEngineLoaded = true;
+    window.__bluzorEpicFace = epicFace.url;
     window.__bluzorSounds = {
       hover: "/ui_hover.mp3",
       click: "/ui_click.mp3",
