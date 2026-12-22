@@ -9,6 +9,9 @@ import hoverSound from "@/assets/ui_hover.mp3.asset.json";
 import clickSound from "@/assets/ui_click.mp3.asset.json";
 import musicTrack from "@/assets/background_music.mp3.asset.json";
 import epicFace from "@/assets/epic_smiley.webp.asset.json";
+import christmasMusic from "@/assets/christmas_music.mp3.asset.json";
+import halloweenMusic from "@/assets/halloween_music.mp3.asset.json";
+import epicMusic from "@/assets/epic_music.mp3.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -139,6 +142,7 @@ function Index() {
       hover: "/ui_hover.mp3",
       click: "/ui_click.mp3",
       music: "/background_music.mp3",
+      styles: { christmas: christmasMusic.url, halloween: halloweenMusic.url, epic: epicMusic.url },
     };
     window.__bluzorCloud = bluzorCloud;
     const script = document.createElement("script");

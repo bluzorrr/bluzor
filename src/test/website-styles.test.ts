@@ -51,3 +51,34 @@ describe('Shared website style rules', () => {
     expect(body.dataset).toEqual({ websiteStyle: 'epic' });
   });
 });
+
+describe('Style music rules', () => {
+  function musicContext(enabled = true) {
+    const audio = { src: '/original.mp3', pause: () => {}, load: () => {} };
+    let plays = 0;
+    const ctx = vm.createContext({
+      websiteStyle: 'christmas', currentMusicSource: '/original.mp3', backgroundMusic: audio,
+      window: { __bluzorSounds: { music: '/original.mp3', styles: { christmas: '/bells.mp3', halloween: '/spooky.mp3', epic: '/arcade.mp3' } } },
+      playBackgroundMusic: () => { if (enabled) plays++; },
+    });
+    for (const name of ['normalizeWebsiteStyle', 'styleMusicSource', 'syncStyleMusic']) vm.runInContext(source(name), ctx);
+    return { ctx, audio, plays: () => plays };
+  }
+  it('selects distinct theme tracks and the original for Normal', () => {
+    const { ctx } = musicContext();
+    for (const [style, track] of [['normal', '/original.mp3'], ['christmas', '/bells.mp3'], ['halloween', '/spooky.mp3'], ['epic', '/arcade.mp3']]) {
+      expect(vm.runInContext(`styleMusicSource('${style}')`, ctx)).toBe(track);
+    }
+  });
+  it('does not restart music during repeated shared style checks', () => {
+    const { ctx, plays } = musicContext();
+    vm.runInContext('syncStyleMusic(); syncStyleMusic()', ctx);
+    expect(plays()).toBe(1);
+  });
+  it('keeps music disabled when switching themes', () => {
+    const { ctx, audio, plays } = musicContext(false);
+    vm.runInContext('syncStyleMusic()', ctx);
+    expect(audio.src).toBe('/bells.mp3');
+    expect(plays()).toBe(0);
+  });
+});
