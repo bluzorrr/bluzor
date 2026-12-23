@@ -37,3 +37,4 @@ use the editor.
 
 - Private community contributions stay in `community_contributions` with no public table grants or read policies; passcode-checked RPCs expose owner details, while a fixed aggregate RPC exposes only member totals. Never merge them into public portfolio JSON. Why: hiding a list visually does not protect private contribution details.
 - Scheduled Roblox tracking uses the authenticated `/api/public/roblox-refresh` callback and service-only stat merges; community and batch lookups use fixed-host server routes. Why: tracking must survive absent visitors without trusting public writes or exposing private communities.
+- Resolve Lovable CDN pointer paths through `src/lib/asset-url.ts` when passing media into the legacy page; keep ordinary local paths unchanged. Why: external hosts lack Lovable's asset endpoint, so CDN media must use the verified public Lovable origin.

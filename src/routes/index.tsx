@@ -15,6 +15,7 @@ import epicMusic from "@/assets/epic_music.mp3.asset.json";
 import stringLights from "@/assets/christmas_string_lights.png.asset.json";
 import presentImage from "@/assets/christmas_present.png.asset.json";
 import pumpkinImage from "@/assets/halloween_pumpkin.png.asset.json";
+import { assetUrl } from "@/lib/asset-url";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -141,13 +142,13 @@ function Index() {
     // their global functions. It must only run once per page load.
     if (window.__bluzorEngineLoaded) return;
     window.__bluzorEngineLoaded = true;
-    window.__bluzorEpicFace = epicFace.url;
-    window.__bluzorDecorImages = { lights: stringLights.url, present: presentImage.url, pumpkin: pumpkinImage.url };
+    window.__bluzorEpicFace = assetUrl(epicFace.url);
+    window.__bluzorDecorImages = { lights: assetUrl(stringLights.url), present: assetUrl(presentImage.url), pumpkin: assetUrl(pumpkinImage.url) };
     window.__bluzorSounds = {
       hover: "/ui_hover.mp3",
       click: "/ui_click.mp3",
       music: "/background_music.mp3",
-      styles: { christmas: christmasMusic.url, halloween: halloweenMusic.url, epic: epicMusic.url },
+      styles: { christmas: assetUrl(christmasMusic.url), halloween: assetUrl(halloweenMusic.url), epic: assetUrl(epicMusic.url) },
     };
     window.__bluzorCloud = bluzorCloud;
     const script = document.createElement("script");
