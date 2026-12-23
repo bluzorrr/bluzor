@@ -12,6 +12,9 @@ import epicFace from "@/assets/epic_smiley.webp.asset.json";
 import christmasMusic from "@/assets/christmas_music.mp3.asset.json";
 import halloweenMusic from "@/assets/halloween_music.mp3.asset.json";
 import epicMusic from "@/assets/epic_music.mp3.asset.json";
+import stringLights from "@/assets/christmas_string_lights.png.asset.json";
+import presentImage from "@/assets/christmas_present.png.asset.json";
+import pumpkinImage from "@/assets/halloween_pumpkin.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -127,6 +130,7 @@ declare global {
     __bluzorEngineLoaded?: boolean;
     __bluzorSounds?: { hover: string; click: string; music: string; styles?: Partial<Record<WebsiteStyle, string>> };
     __bluzorEpicFace?: string;
+    __bluzorDecorImages?: { lights: string; present: string; pumpkin: string };
     __bluzorCloud?: BluzorCloud;
   }
 }
@@ -138,6 +142,7 @@ function Index() {
     if (window.__bluzorEngineLoaded) return;
     window.__bluzorEngineLoaded = true;
     window.__bluzorEpicFace = epicFace.url;
+    window.__bluzorDecorImages = { lights: stringLights.url, present: presentImage.url, pumpkin: pumpkinImage.url };
     window.__bluzorSounds = {
       hover: "/ui_hover.mp3",
       click: "/ui_click.mp3",

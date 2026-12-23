@@ -38,10 +38,12 @@
       if (websiteStyle === 'normal') { decor.innerHTML = ''; return; }
       if (!changed && decor.innerHTML) return;
       const particles = (symbols, count) => Array.from({ length: count }, (_, i) => '<span class="season-particle" style="--i:' + i + ';--x:' + ((i * 37) % 100) + '%">' + symbols[i % symbols.length] + '</span>').join('');
+      const images = window.__bluzorDecorImages || {};
+      const image = (name, className, width, height) => '<img class="' + className + '" src="' + escapeHtml(images[name] || '') + '" width="' + width + '" height="' + height + '" alt="">';
       if (websiteStyle === 'christmas') {
-        decor.innerHTML = '<div class="winter-lights">' + Array.from({ length: 24 }, (_, i) => '<span style="--i:' + i + '"></span>').join('') + '</div>' + particles(['❄', '✦', '❅'], 24) + '<div class="winter-corner">🎄<span>🎁</span></div><div class="snow-bank"></div><div class="season-stamp">❄ MERRY CHRISTMAS</div>';
+        decor.innerHTML = '<div class="winter-lights">' + Array.from({ length: 4 }, () => image('lights', 'winter-light-string', 800, 157)).join('') + '</div>' + particles(['❄', '✦', '❅'], 24) + '<div class="winter-corner">🎄' + image('present', 'winter-present', 400, 414) + '</div><div class="snow-bank"></div><div class="season-stamp">❄ MERRY CHRISTMAS</div>';
       } else if (websiteStyle === 'halloween') {
-        decor.innerHTML = '<div class="haunted-moon"></div><div class="haunted-web web-left"></div><div class="haunted-web web-right"></div>' + particles(['🦇', '🦇', '✧'], 9) + '<div class="haunted-pumpkins">🎃<span>🎃</span></div><div class="haunted-fog"></div><div class="season-stamp">☾ HAPPY HALLOWEEN</div>';
+        decor.innerHTML = '<div class="haunted-moon"></div><div class="haunted-web web-left"></div><div class="haunted-web web-right"></div>' + particles(['🦇', '🦇', '✧'], 9) + '<div class="haunted-pumpkins">' + image('pumpkin', 'haunted-pumpkin', 400, 400) + image('pumpkin', 'haunted-pumpkin pumpkin-small', 400, 400) + '</div><div class="haunted-fog"></div><div class="season-stamp">☾ HAPPY HALLOWEEN</div>';
       } else {
         const face = escapeHtml(window.__bluzorEpicFace || '');
         decor.innerHTML = '<img class="epic-sticker epic-main" src="' + face + '" width="718" height="718" alt=""><img class="epic-sticker epic-small" src="' + face + '" width="718" height="718" alt="">' + particles(['✦', '★', '✧'], 12) + '<div class="season-stamp">★ EPIC MODE ★</div>';

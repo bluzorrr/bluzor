@@ -506,18 +506,17 @@ body[data-website-style="halloween"] .season-particle { font-size: 2rem; opacity
 .season-stamp { position: absolute; top: 88px; right: 5%; font: 600 .65rem var(--font-mono); letter-spacing: .18em; color: var(--season-bright); border: 1px solid var(--season-accent); padding: .5rem .7rem; border-radius: 999px; background: var(--season-surface); }
 @keyframes season-drift { from { transform: translateY(-30vh) rotate(-12deg); } to { transform: translateY(100vh) rotate(30deg); } }
 .season-particle { left: var(--x); font-size: 1.7rem; opacity: .6; animation-duration: 22s; animation-delay: calc(var(--i) * -1.7s); }
-.winter-lights { position: absolute; inset: 72px 0 auto; height: 38px; display: flex; justify-content: space-around; border-top: 3px solid var(--season-accent); }
-.winter-lights span { width: 12px; height: 21px; border-radius: 40% 40% 60% 60%; background: var(--season-gold); box-shadow: 0 0 16px var(--season-gold); transform: translateY(calc(var(--i) / 24 * 8px)); }
-.winter-lights span:nth-child(3n) { background: var(--season-bright); box-shadow: 0 0 16px var(--season-bright); }
-.winter-lights span:nth-child(3n + 1) { background: var(--primary); box-shadow: 0 0 16px var(--primary); }
+.winter-lights { position: absolute; inset: 72px 0 auto; height: 64px; display: flex; overflow: hidden; }
+.winter-light-string { width: 400px; height: 79px; flex: 0 0 400px; object-fit: contain; filter: drop-shadow(0 0 4px var(--season-gold)); }
 .winter-corner { position: absolute; bottom: 10px; left: 1%; font-size: clamp(5rem, 10vw, 9rem); filter: drop-shadow(0 5px 15px var(--season-glow)); }
-.winter-corner span { font-size: .42em; margin-left: -20px; }
+.winter-present { display: inline-block; width: .65em; height: .67em; margin-left: -20px; vertical-align: bottom; object-fit: contain; }
 .snow-bank { position: absolute; bottom: -20px; left: -5%; width: 110%; height: 42px; border-radius: 50% 50% 0 0; background: var(--foreground); opacity: .85; box-shadow: 0 -8px 32px var(--season-glow); }
 .haunted-moon { position: absolute; right: 3%; top: 135px; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--season-gold), var(--season-accent)); box-shadow: 0 0 65px var(--season-glow); opacity: .85; }
 .haunted-web { position: absolute; top: 72px; width: 180px; height: 180px; opacity: .32; background: repeating-radial-gradient(circle at 0 0, transparent 0 27px, var(--foreground) 28px 29px, transparent 30px 32px), repeating-conic-gradient(from 0deg at 0 0, transparent 0deg 14deg, var(--foreground) 15deg 16deg, transparent 17deg 30deg); mask-image: linear-gradient(135deg, var(--foreground), transparent 75%); }
 .web-left { left: 0; } .web-right { right: 0; transform: scaleX(-1); }
 .haunted-pumpkins { position: absolute; left: 1%; bottom: 12px; font-size: 5rem; filter: drop-shadow(0 0 20px var(--season-glow)); }
-.haunted-pumpkins span { font-size: .65em; margin-left: -12px; }
+.haunted-pumpkin { display: inline-block; width: 1.2em; height: 1.2em; object-fit: contain; vertical-align: bottom; }
+.haunted-pumpkin.pumpkin-small { width: .85em; height: .85em; margin-left: -12px; transform: rotate(12deg); }
 .haunted-fog { position: absolute; inset: auto -20% -35px; height: 150px; background: radial-gradient(ellipse, var(--season-glow), transparent 65%); animation: haunted-fog 12s ease-in-out infinite alternate; }
 .epic-sticker { position: absolute; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 8px 0 var(--season-ink)) drop-shadow(0 0 25px var(--season-glow)); }
 .epic-main { width: clamp(120px, 18vw, 235px); height: auto; right: -30px; bottom: 15px; transform: rotate(-18deg); animation: epic-wobble 5s ease-in-out infinite; }
@@ -527,7 +526,22 @@ body[data-website-style="christmas"] :is(h1,h2) { text-shadow: 0 3px 0 var(--sea
 body[data-website-style="halloween"] :is(h1,h2) { text-shadow: 2px 3px 0 var(--season-surface), 0 0 30px var(--season-glow); }
 body[data-website-style="halloween"] .game-card { border-radius: 4px 22px 4px 22px; box-shadow: 6px 6px 0 color-mix(in oklab, var(--season-accent) 15%, transparent); }
 body[data-website-style="epic"] :is(h1,h2) { text-shadow: 3px 3px 0 var(--season-accent); }
-body[data-website-style]:not([data-website-style="normal"]) h1 .bg-clip-text { color: var(--season-bright); background-image: none; text-shadow: 0 0 30px var(--season-glow); }
+body[data-website-style="christmas"], body[data-website-style="epic"] {
+  --color-crimson-400: var(--season-bright);
+  --color-crimson-500: var(--season-accent);
+  --color-crimson-600: var(--season-accent);
+  --color-crimson-700: color-mix(in oklab, var(--season-accent) 75%, var(--background));
+  --color-crimson-900: color-mix(in oklab, var(--season-accent) 35%, var(--background));
+  --color-crimson-950: var(--season-surface);
+  --color-red-600: var(--season-accent);
+}
+body[data-website-style="christmas"] h1 .bg-clip-text, body[data-website-style="epic"] h1 .bg-clip-text { color: transparent; background-image: linear-gradient(to right, var(--season-bright), var(--season-accent)); text-shadow: none; }
+body[data-website-style="halloween"] h1 .bg-clip-text { text-shadow: none; }
+body[data-website-style="christmas"] { background-image: radial-gradient(ellipse at 50% 0, var(--season-glow), transparent 65%), radial-gradient(circle at 90% 20%, color-mix(in oklab, var(--season-gold) 12%, transparent), transparent 40%); }
+body[data-website-style="halloween"] { background-image: radial-gradient(ellipse at 50% 0, oklch(0.55 0.2 27 / .22), transparent 65%), repeating-linear-gradient(160deg, transparent 0 95px, oklch(0.65 0.14 305 / .035) 96px 97px); }
+body[data-website-style="christmas"] :is(.game-card,.ops-card)::before, body[data-website-style="epic"] :is(.game-card,.ops-card)::before { background: radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), var(--season-glow), transparent 65%); }
+body[data-website-style="christmas"] #crimson-ambient-canvas { filter: hue-rotate(125deg); }
+body[data-website-style="epic"] #crimson-ambient-canvas { filter: hue-rotate(55deg); }
 body[data-website-style="epic"] .game-card { border: 2px solid var(--season-accent); box-shadow: 5px 5px 0 var(--season-accent); }
 body[data-website-style="epic"] { background-image: repeating-linear-gradient(45deg, transparent 0 35px, var(--season-glow) 35px 36px), radial-gradient(ellipse at top, var(--season-glow), transparent 70%); background-size: auto; }
 body[data-website-style]:not([data-website-style="normal"]) :is(button,a) { transition: transform .22s ease, box-shadow .22s ease, background-color .22s ease; }
@@ -546,7 +560,7 @@ body[data-website-style="epic"] .style-click { animation: epic-press .5s ease; }
 @keyframes haunted-fog { to { transform: translateX(10%); opacity: .5; } }
 @media (max-width: 639px) {
   .season-stamp { top: 85px; right: 1rem; font-size: .55rem; }
-  .winter-lights { top: 64px; } .winter-lights span { width: 8px; height: 16px; }
+  .winter-lights { top: 64px; height: 46px; } .winter-light-string { width: 240px; height: 47px; flex-basis: 240px; }
   .season-particle { font-size: 1rem; opacity: .35; }
   .winter-corner { font-size: 4.5rem; left: -12px; } .snow-bank { height: 30px; }
   .haunted-moon { width: 62px; height: 62px; top: 150px; right: -22px; opacity: .55; }
