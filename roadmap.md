@@ -10,3 +10,8 @@
 - [x] Strengthen seasonal decorations and use the supplied Epic Face image
 - [x] Add distinct seasonal music and button animations while keeping mute preferences
 - [x] Check all four styles, music switching, reduced motion, and phone layout
+
+- [ ] Replace Christmas lights with snowfall while preserving other decorations
+- [ ] Add passcode-protected shared theme and page settings
+- [ ] Add owner-only Build Mode for creating themes and editing existing themes and page content
+- [ ] Verify shared saves, visitor protection, theme editor, and phone layout

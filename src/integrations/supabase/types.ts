@@ -66,6 +66,7 @@ export type Database = {
           baseline_visits: number
           games: Json | null
           id: string
+          theme_settings: NonNullable<Json>
           updated_at: string
           website_style: string
         }
@@ -74,6 +75,7 @@ export type Database = {
           baseline_visits?: number
           games?: Json | null
           id?: string
+          theme_settings?: NonNullable<Json>
           updated_at?: string
           website_style?: string
         }
@@ -81,6 +83,7 @@ export type Database = {
           baseline_visits?: number
           games?: Json | null
           id?: string
+          theme_settings?: NonNullable<Json>
           updated_at?: string
           website_style?: string
         }
@@ -119,6 +122,10 @@ export type Database = {
       save_portfolio: {
         Args: { p_baseline_visits?: number; p_games?: Json; p_passcode: string }
         Returns: Json
+      }
+      save_theme_settings: {
+        Args: { p_passcode: string; p_settings: Json }
+        Returns: boolean
       }
       set_website_style: {
         Args: { p_passcode: string; p_style: string }
