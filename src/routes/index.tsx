@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import bodyMarkup from "@/legacy/bluzor-body.html?raw";
 import engineSource from "@/legacy/bluzor-engine.js?raw";
+import themeBuilderSource from "@/legacy/theme-builder.js?raw";
 import verifiedAsset from "@/assets/verified.png.asset.json";
 import avatarAsset from "@/assets/bluzor_avatar.webp.asset.json";
 import hoverSound from "@/assets/ui_hover.mp3.asset.json";
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/")({
 });
 
 type WebsiteStyle = "normal" | "christmas" | "halloween" | "epic";
-type CloudPortfolio = { games: unknown[] | null; baselineVisits: number; updatedAt: string | null; websiteStyle: WebsiteStyle };
+type CloudPortfolio = { games: unknown[] | null; baselineVisits: number; updatedAt: string | null; websiteStyle: WebsiteStyle; themeSettings: Json };
 
 // Bridge the original page script uses to read the shared games and make owner-only saves.
 type BluzorCloud = {
@@ -57,6 +58,7 @@ type BluzorCloud = {
     payload: { games?: Record<string, unknown>[]; baselineVisits?: number },
   ) => Promise<{ ok: boolean; error: string | null; updatedAt: string | null }>;
   communityTotal: () => Promise<number>;
+  saveThemeSettings: (passcode: string, settings: Json) => Promise<boolean>;
   setStyle: (passcode: string, style: WebsiteStyle) => Promise<boolean>;
   loadCommunities: (passcode: string) => Promise<unknown[]>;
   saveCommunity: (passcode: string, community: { id: string; name: string; memberCount: number; verified: boolean }, remove?: boolean) => Promise<boolean>;
@@ -67,7 +69,7 @@ const bluzorCloud: BluzorCloud = {
   load: async () => {
     const { data, error } = await supabase
       .from("portfolio")
-      .select("games, baseline_visits, updated_at, website_style")
+      .select("games, baseline_visits, updated_at, website_style, theme_settings")
       .eq("id", "main")
       .maybeSingle();
     if (error || !data) return null;
@@ -76,7 +78,12 @@ const bluzorCloud: BluzorCloud = {
       baselineVisits: Number(data.baseline_visits ?? 0),
       updatedAt: data.updated_at,
       websiteStyle: data.website_style as WebsiteStyle,
+      themeSettings: data.theme_settings,
     };
+  },
+  saveThemeSettings: async (passcode, settings) => {
+    const { data, error } = await supabase.rpc("save_theme_settings", { p_passcode: passcode, p_settings: settings });
+    return !error && data === true;
   },
   // Passcode checks and owner saves run inside the database, so they work on any host.
   setStyle: async (passcode, style) => {
@@ -152,7 +159,7 @@ function Index() {
     };
     window.__bluzorCloud = bluzorCloud;
     const script = document.createElement("script");
-    script.textContent = engineSource;
+    script.textContent = themeBuilderSource + "\n" + engineSource;
     document.body.appendChild(script);
   }, []);
   return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;

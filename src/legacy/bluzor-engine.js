@@ -23,6 +23,8 @@
     }
 
     function applyWebsiteStyle(style) {
+      const builder = window.__bluzorThemeBuilder;
+      const config = builder?.config() || {};
       const changed = websiteStyle !== normalizeWebsiteStyle(style);
       websiteStyle = normalizeWebsiteStyle(style);
       document.body.dataset.websiteStyle = websiteStyle;
@@ -37,17 +39,18 @@
       if (!decor) return;
       if (websiteStyle === 'normal') { decor.innerHTML = ''; return; }
       if (!changed && decor.innerHTML) return;
-      const particles = (symbols, count) => Array.from({ length: count }, (_, i) => '<span class="season-particle" style="--i:' + i + ';--x:' + ((i * 37) % 100) + '%">' + symbols[i % symbols.length] + '</span>').join('');
+      const particles = (symbols, count) => Array.from({ length: config.particles ?? count }, (_, i) => '<span class="season-particle" style="--i:' + i + ';--x:' + ((i * 37) % 100) + '%">' + (config.symbols ? config.symbols.split(/\s+/).filter(Boolean)[i % config.symbols.split(/\s+/).filter(Boolean).length] || '' : symbols[i % symbols.length]) + '</span>').join('');
       const images = window.__bluzorDecorImages || {};
       const image = (name, className, width, height) => '<img class="' + className + '" src="' + escapeHtml(images[name] || '') + '" width="' + width + '" height="' + height + '" alt="">';
       if (websiteStyle === 'christmas') {
-        decor.innerHTML = '<div class="winter-lights">' + Array.from({ length: 4 }, () => image('lights', 'winter-light-string', 800, 157)).join('') + '</div>' + particles(['❄', '✦', '❅'], 24) + '<div class="winter-corner">🎄' + image('present', 'winter-present', 400, 414) + '</div><div class="snow-bank"></div><div class="season-stamp">❄ MERRY CHRISTMAS</div>';
+        decor.innerHTML = '<div class="winter-snow-cap"></div>' + particles(['❄', '✦', '❅'], 40) + '<div class="winter-corner">🎄' + image('present', 'winter-present', 400, 414) + '</div><div class="snow-bank"></div><div class="season-stamp">❄ MERRY CHRISTMAS</div>';
       } else if (websiteStyle === 'halloween') {
         decor.innerHTML = '<div class="haunted-moon"></div><div class="haunted-web web-left"></div><div class="haunted-web web-right"></div>' + particles(['🦇', '🦇', '✧'], 9) + '<div class="haunted-pumpkins">' + image('pumpkin', 'haunted-pumpkin', 400, 400) + image('pumpkin', 'haunted-pumpkin pumpkin-small', 400, 400) + '</div><div class="haunted-fog"></div><div class="season-stamp">☾ HAPPY HALLOWEEN</div>';
       } else {
         const face = escapeHtml(window.__bluzorEpicFace || '');
         decor.innerHTML = '<img class="epic-sticker epic-main" src="' + face + '" width="718" height="718" alt=""><img class="epic-sticker epic-small" src="' + face + '" width="718" height="718" alt="">' + particles(['✦', '★', '✧'], 12) + '<div class="season-stamp">★ EPIC MODE ★</div>';
       }
+      builder?.paint();
     }
 
     async function changeWebsiteStyle(style) {
@@ -60,7 +63,8 @@
       status.textContent = 'Saving style for everyone…';
       try {
         if (!await bluzorCloud.setStyle(ownerPass, style)) throw new Error('Style not saved');
-        applyWebsiteStyle(style);
+        if (window.__bluzorThemeBuilder) window.__bluzorThemeBuilder.builtinSelected(style);
+        else applyWebsiteStyle(style);
         status.textContent = 'Saved for everyone. Open pages update within 10 seconds.';
         return true;
       } catch (error) {
@@ -149,6 +153,7 @@
         privateCommunities = [];
         renderPrivateCommunities();
         isEditMode = false;
+        window.__bluzorThemeBuilder?.locked();
         lockIcon.className = "fa-solid fa-lock text-[11px] text-zinc-500";
         lockLabel.textContent = "Owner";
         authBtn.classList.remove("border-emerald-500/40", "text-emerald-300");
@@ -309,7 +314,10 @@
       try {
         const row = await bluzorCloud.load();
         if (!row) return false;
-        if (!styleSaving) applyWebsiteStyle(row.websiteStyle);
+        if (!styleSaving) {
+          if (window.__bluzorThemeBuilder) window.__bluzorThemeBuilder.load(row.themeSettings, row.websiteStyle);
+          else applyWebsiteStyle(row.websiteStyle);
+        }
         if (typeof row.baselineVisits === "number" && row.baselineVisits !== legacyVisitsOffset) {
           legacyVisitsOffset = row.baselineVisits;
           try { localStorage.setItem(STORAGE_KEY_BASELINE, String(legacyVisitsOffset)); } catch (e) {}
@@ -1647,7 +1655,7 @@
 
     function styleMusicSource(style) {
       const sounds = window.__bluzorSounds || {};
-      return (sounds.styles || {})[normalizeWebsiteStyle(style)] || sounds.music || '';
+      return window.__bluzorThemeBuilder?.music() || (sounds.styles || {})[normalizeWebsiteStyle(style)] || sounds.music || '';
     }
 
     function syncStyleMusic() {
@@ -1716,6 +1724,7 @@
       communityPage = Number(search.get('communityPage')) || 1;
       document.getElementById('community-search').value = communitySearch;
       document.getElementById("year").textContent = new Date().getFullYear();
+      window.__bluzorThemeBuilder?.init();
       syncOwnerLockUI();
       initAmbientCanvas();
       initScrollReveals();
@@ -1740,7 +1749,7 @@
         // Visitors pick up newly added games without reloading; the owner's own edits are already local.
         if (!isOwnerUnlocked && (await loadPortfolioFromCloud())) renderGamesGrid();
         else if (isOwnerUnlocked && !styleSaving) {
-          try { const row = await bluzorCloud?.load(); if (row) applyWebsiteStyle(row.websiteStyle); } catch (e) {}
+          try { const row = await bluzorCloud?.load(); if (row) { if (window.__bluzorThemeBuilder) window.__bluzorThemeBuilder.load(row.themeSettings, row.websiteStyle); else applyWebsiteStyle(row.websiteStyle); } } catch (e) {}
         }
         refreshAllTrackedGames(false);
       }, 10000);

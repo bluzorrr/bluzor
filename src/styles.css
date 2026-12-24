@@ -573,3 +573,27 @@ body[data-website-style="epic"] .style-click { animation: epic-press .5s ease; }
   .epic-main, .haunted-fog, body[data-website-style] .style-click { animation: none; }
   body[data-website-style]:not([data-website-style="normal"]) :is(button,a):hover { transform: none; transition: none; }
 }
+
+/* Owner-only structured theme and content editor. */
+.builder-launch, .theme-builder button { border: 1px solid var(--season-accent); border-radius: .65rem; padding: .7rem 1rem; color: var(--foreground); background: var(--surface); font-size: .85rem; }
+.theme-builder[hidden], .theme-builder [hidden] { display: none !important; }
+.theme-builder { border-top: 1px solid var(--border); padding-top: 1.25rem; }
+.builder-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; margin-bottom: 1rem; }
+.builder-heading h3 { font-size: 1.15rem; font-weight: 700; }.builder-heading p, #builder-status { color: var(--muted-foreground); font-size: .85rem; margin-top: .5rem; }
+.builder-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.theme-builder label { display: flex; flex-direction: column; gap: .4rem; font-size: .8rem; color: var(--foreground); min-width: 0; }
+.theme-builder :is(input,select,textarea) { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: .5rem; color: var(--foreground); background: var(--background); padding: .65rem; }
+.theme-builder input[type="color"] { height: 42px; padding: .2rem; }.theme-builder .builder-check { flex-direction: row; align-items: center; }.builder-check input { width: auto; }
+.builder-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }#builder-save { background: var(--season-accent); color: var(--season-ink); font-weight: 700; }#builder-content-panel { margin-top: 1rem; }#builder-content-panel button { margin-top: .5rem; }
+.theme-build-mode [data-content-key] { outline: 1px dashed var(--season-bright); outline-offset: 3px; cursor: crosshair; pointer-events: auto; }.theme-build-mode [data-content-key]:hover { outline: 2px solid var(--season-bright); }
+body[data-custom-palette="true"] { background-color: var(--builder-bg); --color-crimson-400: var(--season-bright); --color-crimson-500: var(--season-accent); --color-crimson-600: var(--season-accent); --color-red-600: var(--season-accent); }
+body[data-custom-palette="true"] h1 .bg-clip-text { background-image: linear-gradient(to right,var(--builder-gradient-start,var(--season-bright)),var(--builder-gradient-end,var(--season-accent))); }
+body[data-custom-palette="true"] :is(.game-card,.ops-card,.bg-surface,.style-settings) { background-color: var(--season-surface); }
+.winter-snow-cap { position: absolute; top: 64px; left: -5%; width: 110%; height: 24px; border-radius: 0 0 50% 50%; background: linear-gradient(var(--foreground),color-mix(in oklab,var(--foreground) 65%,transparent)); box-shadow: 0 8px 25px color-mix(in oklab,var(--foreground) 20%,transparent); }
+body[data-website-style="christmas"] .season-particle { color: var(--foreground); text-shadow: 0 0 6px var(--foreground); }
+.custom-theme-image { position: absolute; width: clamp(90px,15vw,190px); height: auto; max-height: 220px; object-fit: contain; right: 1rem; bottom: 1rem; }
+body[data-button-effect="winter"] .style-click { animation: winter-press .5s ease; }body[data-button-effect="haunted"] .style-click { animation: haunted-press .5s ease; }body[data-button-effect="epic"] .style-click { animation: epic-press .5s ease; }
+body[data-button-effect="none"] :is(button,a),body[data-button-effect="none"] .style-click { animation: none; transform: none; }
+@media (hover:hover) { body[data-button-effect="winter"] :is(button,a):hover { transform: translateY(-3px); }body[data-button-effect="haunted"] :is(button,a):hover { transform: rotate(-2deg); }body[data-button-effect="epic"] :is(button,a):hover { transform: rotate(2deg) scale(1.05); }body[data-button-effect="none"] :is(button,a):hover { transform: none; } }
+@media (max-width:639px) { .builder-grid { grid-template-columns: minmax(0,1fr); }.builder-heading { flex-direction: column; } }
+@media (prefers-reduced-motion:reduce) { body[data-button-effect] .style-click { animation: none; }body[data-button-effect] :is(button,a):hover { transform: none; } }

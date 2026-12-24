@@ -152,6 +152,32 @@
         <button type="button" data-style="halloween" aria-pressed="false" onclick="changeWebsiteStyle('halloween')">Halloween</button>
         <button type="button" data-style="epic" aria-pressed="false" onclick="changeWebsiteStyle('epic')">Epic Face</button>
       </div>
+      <button type="button" onclick="window.__bluzorThemeBuilder.open()" class="builder-launch">Open Build Mode</button>
+      <div id="builder-panel" class="theme-builder" hidden>
+        <div class="builder-heading"><div><h3>Owner Build Mode</h3><p>Preview privately, then save for everyone. Click any outlined page text or image to edit it.</p></div><button type="button" onclick="window.__bluzorThemeBuilder.close()">Discard & close</button></div>
+        <div class="builder-grid">
+          <label>Edit theme<select id="builder-theme" onchange="window.__bluzorThemeBuilder.select()"></select></label>
+          <button type="button" onclick="window.__bluzorThemeBuilder.create()">Create new theme</button>
+          <label>Theme name<input id="builder-name" maxlength="80"></label>
+          <label>Base look<select id="builder-base"><option value="normal">Normal</option><option value="christmas">Christmas</option><option value="halloween">Halloween</option><option value="epic">Epic Face</option></select></label>
+          <label>Small greeting text<input id="builder-stamp" maxlength="160"></label>
+          <label>Button effects<select id="builder-effect"><option value="default">Base theme effect</option><option value="none">None</option><option value="winter">Winter bounce</option><option value="haunted">Haunted shake</option><option value="epic">Epic squash</option></select></label>
+          <label>Accent color<input id="builder-accent" type="color"></label>
+          <label>Bright color<input id="builder-bright" type="color"></label>
+          <label>Background color<input id="builder-background" type="color"></label>
+          <label>Card color<input id="builder-surface" type="color"></label>
+          <label>Gradient start<input id="builder-gradientStart" type="color"></label>
+          <label>Gradient end<input id="builder-gradientEnd" type="color"></label>
+          <label>Particle symbols<input id="builder-symbols" maxlength="80"></label>
+          <label>Particle count<input id="builder-particles" type="number" min="0" max="60"></label>
+          <label>Custom decoration image URL<input id="builder-image" type="url" placeholder="https://…"></label>
+          <label>Background music URL<input id="builder-music" type="url" placeholder="https://… (blank uses base music)"></label>
+          <label class="builder-check"><input id="builder-decorations" type="checkbox">Show decorations</label>
+        </div>
+        <div id="builder-content-panel" hidden><label><span id="builder-content-label">Selected page text</span><textarea id="builder-content" maxlength="4000" rows="3"></textarea></label><button type="button" onclick="window.__bluzorThemeBuilder.updateContent()">Preview page edit</button></div>
+        <div class="builder-actions"><button type="button" onclick="window.__bluzorThemeBuilder.preview()">Preview theme</button><button id="builder-save" type="button" onclick="window.__bluzorThemeBuilder.save()">Save & use for everyone</button></div>
+        <p id="builder-status" role="status"></p>
+      </div>
       <p id="website-style-status" class="text-sm text-muted-foreground" role="status">Current style: Normal</p>
     </div>
   </section>
