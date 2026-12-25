@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {Download, MonitorSmartphone, PlusSquare, Share, X} from 'lucide-react';
-import {usePWAInstall} from '@/src/hooks/usePWAInstall';
+import {usePWAInstall} from '@/hooks/usePWAInstall';
 
 type PWAInstallButtonProps = {
   variant?: 'header' | 'menu' | 'hero' | 'footer';
