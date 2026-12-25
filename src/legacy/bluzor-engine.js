@@ -2127,30 +2127,35 @@
       inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
     }
 
-    function initInquiryCooldown() {
-      if (getInquiryCooldownRemainingSec() > 0) {
-        if (inquiryCooldownTimer) clearInterval(inquiryCooldownTimer);
-        inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
-      }
-      syncInquiryCooldownUI();
-    }
+function initInquiryCooldown() {
+  if (getInquiryCooldownRemainingSec() > 0) {
+    if (inquiryCooldownTimer) clearInterval(inquiryCooldownTimer);
+    inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
+  }
+  updateInquiryRatePlaceholder();
+  syncInquiryCooldownUI();
+}
 
-    function updateInquiryRatePlaceholder() {
-      const payment = document.getElementById("inq-payment")?.value || "% of the game";
-      const labelEl = document.getElementById("inq-rate-label");
-      const rateEl = document.getElementById("inq-rate");
-      if (!labelEl || !rateEl) return;
-      if (payment === "Robux (Weekly)") {
-        labelEl.textContent = "Weekly Robux Offer";
-        rateEl.placeholder = "e.g. 15,000 R$/week";
-      } else if (payment === "Robux (Monthly)") {
-        labelEl.textContent = "Monthly Robux Offer";
-        rateEl.placeholder = "e.g. 60,000 R$/month";
-      } else {
-        labelEl.textContent = "Percentage Offer";
-        rateEl.placeholder = "e.g. 10%";
-      }
-    }
+function updateInquiryRatePlaceholder() {
+  const payment = document.getElementById("inq-payment")?.value || "Free Plan";
+  const labelEl = document.getElementById("inq-rate-label");
+  const rateEl = document.getElementById("inq-rate");
+  if (!labelEl || !rateEl) return;
+  if (payment === "Robux (Weekly/Monthly)") {
+    labelEl.textContent = "Robux Offer";
+    rateEl.disabled = false;
+    rateEl.placeholder = "e.g. 15,000 R$/week or 60,000 R$/month";
+  } else if (payment === "% of the game") {
+    labelEl.textContent = "Percentage Offer";
+    rateEl.disabled = false;
+    rateEl.placeholder = "e.g. 10%";
+  } else {
+    labelEl.textContent = "Offer (Optional)";
+    rateEl.value = "";
+    rateEl.disabled = true;
+    rateEl.placeholder = "No payment required";
+  }
+}
 
     async function handleInquirySubmit(event) {
       event.preventDefault();
@@ -2163,15 +2168,16 @@
         return;
       }
 
-      const payload = {
-        game: (document.getElementById("inq-game")?.value || "").trim(),
-        discord: (document.getElementById("inq-discord")?.value || "").trim(),
-        mau: (document.getElementById("inq-mau")?.value || "").trim(),
-        ccu: (document.getElementById("inq-ccu")?.value || "").trim(),
-        payment: (document.getElementById("inq-payment")?.value || "% of the game").trim(),
-        rate: (document.getElementById("inq-rate")?.value || "").trim(),
-        notes: (document.getElementById("inq-notes")?.value || "").trim(),
-      };
+const selectedPayment = (document.getElementById("inq-payment")?.value || "Free Plan").trim();
+const payload = {
+  game: (document.getElementById("inq-game")?.value || "").trim(),
+  discord: (document.getElementById("inq-discord")?.value || "").trim(),
+  mau: (document.getElementById("inq-mau")?.value || "").trim(),
+  ccu: (document.getElementById("inq-ccu")?.value || "").trim(),
+  payment: selectedPayment,
+  rate: selectedPayment === "Free Plan" ? "" : (document.getElementById("inq-rate")?.value || "").trim(),
+  notes: (document.getElementById("inq-notes")?.value || "").trim(),
+};
 
       const lines = [
         "Hey Bluzor! I'd like to request Community Management:",
