@@ -597,3 +597,74 @@ body[data-button-effect="none"] :is(button,a),body[data-button-effect="none"] .s
 @media (hover:hover) { body[data-button-effect="winter"] :is(button,a):hover { transform: translateY(-3px); }body[data-button-effect="haunted"] :is(button,a):hover { transform: rotate(-2deg); }body[data-button-effect="epic"] :is(button,a):hover { transform: rotate(2deg) scale(1.05); }body[data-button-effect="none"] :is(button,a):hover { transform: none; } }
 @media (max-width:639px) { .builder-grid { grid-template-columns: minmax(0,1fr); }.builder-heading { flex-direction: column; } }
 @media (prefers-reduced-motion:reduce) { body[data-button-effect] .style-click { animation: none; }body[data-button-effect] :is(button,a):hover { transform: none; } }
+
+/* Smooth live stat number updates with subtle glow */
+.stat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes statGlowPulse {
+  0% {
+    text-shadow: 0 0 0 transparent;
+    filter: brightness(1);
+  }
+  25% {
+    text-shadow: 0 0 14px color-mix(in oklab, var(--season-bright, #f87171) 70%, transparent),
+                 0 0 4px color-mix(in oklab, var(--season-accent, #dc2626) 55%, transparent);
+    filter: brightness(1.18);
+  }
+  100% {
+    text-shadow: 0 0 0 transparent;
+    filter: brightness(1);
+  }
+}
+
+@keyframes statGlowEmerald {
+  0% {
+    text-shadow: 0 0 0 transparent;
+    filter: brightness(1);
+  }
+  25% {
+    text-shadow: 0 0 14px rgba(52, 211, 153, 0.7),
+                 0 0 4px rgba(16, 185, 129, 0.55);
+    filter: brightness(1.18);
+  }
+  100% {
+    text-shadow: 0 0 0 transparent;
+    filter: brightness(1);
+  }
+}
+
+.stat-glow {
+  animation: statGlowPulse 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.stat-glow-emerald {
+  animation: statGlowEmerald 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-glow,
+  .stat-glow-emerald {
+    animation: none;
+  }
+}
+
+/* Home vs dedicated All Games view */
+.all-games-only {
+  display: none;
+}
+
+body.all-games-mode [data-home-only="true"],
+body.all-games-mode .home-only {
+  display: none !important;
+}
+
+body.all-games-mode .all-games-only {
+  display: flex;
+}
+
+body.all-games-mode #games {
+  border-bottom: none;
+  min-height: calc(100vh - 4rem);
+}
