@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 const COOLDOWN_MS = 60_000;
 const OWNER_DISCORD_ID = '1504590088804372520';
 const cooldowns = new Map<string, number>();
-const ALLOWED_PAYMENTS = new Set(['% of the game', 'Robux (Weekly)', 'Robux (Monthly)']);
+const ALLOWED_PAYMENTS = new Set(['Free Plan', 'Robux (Weekly/Monthly)', '% of the game']);
 
 function isAllowedWebhook(rawUrl: string): boolean {
   try {
@@ -190,7 +190,7 @@ export const Route = createFileRoute('/api/contact-request')({
           { name: 'Submitted Game', value: game, inline: false },
           { name: 'Discord Username', value: discord, inline: true },
           { name: 'Reported MAU', value: mau, inline: true },
-          { name: 'Reported Avg CCU', value: ccu, inline: true },
+          { name: 'Reported Avg. CCU', value: ccu, inline: true },
           { name: 'Payment Method', value: rate ? `${payment} — ${rate}` : payment, inline: false },
         ];
         if (notes) fields.push({ name: 'Details / Needs', value: notes, inline: false });
@@ -199,11 +199,11 @@ export const Route = createFileRoute('/api/contact-request')({
           const verifiedMark = robloxInfo.creatorVerified ? ' ✓' : '';
           fields.push(
             {
-              name: 'Live Roblox Game',
+              name: 'Roblox Game Link',
               value: `[${robloxInfo.name}](https://www.roblox.com/games/${robloxInfo.placeId})`,
               inline: false,
             },
-            { name: 'Live CCU', value: robloxInfo.playing.toLocaleString('en-US'), inline: true },
+            { name: 'Current CCU', value: robloxInfo.playing.toLocaleString('en-US'), inline: true },
             { name: 'Total Visits', value: robloxInfo.visits.toLocaleString('en-US'), inline: true }
           );
           if (robloxInfo.groupName) {
@@ -225,7 +225,7 @@ export const Route = createFileRoute('/api/contact-request')({
         }
 
         const embed: Record<string, unknown> = {
-          title: 'New Game Management Request',
+          title: 'Management Request',
           color: 0xe11d48,
           fields,
           timestamp: new Date().toISOString(),
