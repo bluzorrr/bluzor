@@ -8,19 +8,19 @@
   <header class="sticky top-0 z-40 bg-base/80 backdrop-blur-xl border-b border-white/[0.08] transition-colors">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <!-- Brand Mark -->
-      <a href="#" class="flex items-center gap-2 sm:gap-3 group shrink-0">
+      <button type="button" onclick="returnToHome(true)" class="flex items-center gap-2 sm:gap-3 group shrink-0 cursor-pointer">
         <img src="__BLUZOR_VERIFIED_SRC__" alt="Verified" class="w-7 h-7 sm:w-8 sm:h-8 object-contain group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 drop-shadow-lg" />
         <span class="font-display font-bold text-[1rem] sm:text-lg tracking-tight text-white">
           Bluzor<span class="text-crimson-500">Dev</span>
         </span>
-      </a>
+      </button>
 
       <!-- Nav Links -->
       <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-zinc-400">
-        <a href="#games" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Tracked Games</a>
-        <a href="#my-games" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">My Projects</a>
-        <a href="#operations" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Discord &amp; Ops</a>
-        <a href="#contact" class="hover:text-white transition-colors relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Contact</a>
+        <button type="button" onclick="navigateToSection('games')" class="hover:text-white transition-colors relative py-1 cursor-pointer after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Tracked Games</button>
+        <button type="button" onclick="navigateToSection('my-games')" class="hover:text-white transition-colors relative py-1 cursor-pointer after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">My Projects</button>
+        <button type="button" onclick="navigateToSection('operations')" class="hover:text-white transition-colors relative py-1 cursor-pointer after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Discord &amp; Ops</button>
+        <button type="button" onclick="navigateToSection('contact')" class="hover:text-white transition-colors relative py-1 cursor-pointer after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-crimson-500 hover:after:w-full after:transition-all after:duration-300">Contact</button>
       </nav>
 
       <!-- Action Buttons -->
@@ -56,18 +56,18 @@
     </div>
 
     <!-- Phone Menu Panel -->
-    <nav id="mobile-nav" class="hidden md:hidden border-t border-white/[0.08] bg-base/95 backdrop-blur-xl" onclick="if (event.target.closest('a')) { this.classList.add('hidden'); const i = document.querySelector('#mobile-nav-toggle i'); i.classList.add('fa-bars'); i.classList.remove('fa-xmark'); }">
+    <nav id="mobile-nav" class="hidden md:hidden border-t border-white/[0.08] bg-base/95 backdrop-blur-xl">
       <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col text-sm font-medium text-zinc-300">
-        <a href="#games" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors">Tracked Games <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
-        <a href="#my-games" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors">My Projects <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
-        <a href="#operations" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors">Discord &amp; Ops <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
-        <a href="#contact" class="flex items-center justify-between py-3 hover:text-white transition-colors">Contact <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></a>
+        <button type="button" onclick="navigateToSection('games')" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors text-left cursor-pointer">Tracked Games <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></button>
+        <button type="button" onclick="navigateToSection('my-games')" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors text-left cursor-pointer">My Projects <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></button>
+        <button type="button" onclick="navigateToSection('operations')" class="flex items-center justify-between py-3 border-b border-white/[0.06] hover:text-white transition-colors text-left cursor-pointer">Discord &amp; Ops <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></button>
+        <button type="button" onclick="navigateToSection('contact')" class="flex items-center justify-between py-3 hover:text-white transition-colors text-left cursor-pointer">Contact <i class="fa-solid fa-chevron-right text-[10px] text-crimson-500"></i></button>
       </div>
     </nav>
   </header>
 
   <!-- HERO SECTION -->
-  <section class="relative z-10 pt-14 pb-18 sm:pt-20 sm:pb-22 border-b border-white/[0.08]">
+  <section id="hero-section" data-home-only="true" class="relative z-10 pt-14 pb-18 sm:pt-20 sm:pb-22 border-b border-white/[0.08]">
     <div class="relative max-w-6xl mx-auto px-4 sm:px-6">
       <!-- Floating Avatar beside the headline -->
       <div class="max-w-5xl">
@@ -88,14 +88,14 @@
 
         <!-- Primary Actions -->
         <div class="hero-anim hero-delay-4 flex flex-wrap items-center gap-3 sm:gap-3.5 mb-10 sm:mb-14">
-          <a href="#games" class="btn-glow flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25">
+          <button type="button" onclick="openAllGamesView()" class="btn-glow flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25 cursor-pointer">
             <span>View All Games</span>
-            <i class="fa-solid fa-arrow-down text-xs"></i>
-          </a>
-          <a href="#my-games" class="flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 hover:border-crimson-500/40 text-zinc-200 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95">
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+          <button type="button" onclick="navigateToSection('my-games')" class="flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 px-5 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-white/10 hover:border-crimson-500/40 text-zinc-200 font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 cursor-pointer">
             <i class="fa-solid fa-code text-crimson-500"></i>
             <span>My Projects</span>
-          </a>
+          </button>
           <button onclick="openAddGameModal('managed')" class="owner-only w-full sm:w-auto justify-center inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-surface hover:bg-elevated border border-crimson-500/40 hover:border-crimson-500 text-zinc-100 font-semibold text-sm transition-all active:scale-95">
             <i class="fa-solid fa-plus text-crimson-500"></i>
             <span>Add Roblox Game</span>
@@ -140,7 +140,7 @@
   </section>
 
   <div id="seasonal-decor" aria-hidden="true"></div>
-  <section id="owner-styles" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+  <section id="owner-styles" data-home-only="true" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8">
     <div class="style-settings">
       <div>
         <h2 class="font-display font-bold text-xl text-foreground">Website Style</h2>
@@ -182,7 +182,7 @@
     </div>
   </section>
 
-  <section id="owner-communities" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
+  <section id="owner-communities" data-home-only="true" class="owner-only relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
     <div class="rounded-xl bg-surface border border-white/10 p-6">
       <h2 class="font-display font-bold text-xl text-white">Private Contributed Communities</h2>
       <p class="text-sm text-zinc-400 mt-2 mb-4">Only you can see this list. Their members count toward the public total.</p>
@@ -203,9 +203,17 @@
   <!-- MANAGED ROBLOX GAMES SECTION (LIVE API TRACKER) -->
   <section id="games" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
+
+      <!-- Return to Home bar (shown only in View All Games mode) -->
+      <div id="return-home-top" class="all-games-only mb-6">
+        <button type="button" onclick="returnToHome()" class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-surface hover:bg-elevated border border-white/15 hover:border-crimson-500/50 text-sm font-mono text-zinc-100 transition-all active:scale-95 cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-crimson-400"></i>
+          <span>Return to Home</span>
+        </button>
+      </div>
       
       <!-- Section Header + Live Controls -->
-      <div class="reveal-up flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
         <div>
           <div class="flex items-center gap-2.5 font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">
             <span class="w-2 h-2 rounded-full bg-crimson-500 animate-pulse"></span>
@@ -278,11 +286,26 @@
         </div>
       </div>
 
+      <!-- View All Games CTA (Home view) / Return to Home CTA (All Games view) -->
+      <div id="view-all-games-wrap" class="home-only mt-9 flex justify-center">
+        <button id="view-all-games-btn" type="button" onclick="openAllGamesView()" class="btn-glow inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl bg-crimson-600 hover:bg-crimson-500 text-white font-semibold text-sm transition-all duration-300 hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-crimson-600/25 cursor-pointer">
+          <span id="view-all-games-label">View All Games</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+      </div>
+
+      <div id="return-home-bottom" class="all-games-only mt-10 flex justify-center">
+        <button type="button" onclick="returnToHome()" class="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-surface hover:bg-elevated border border-white/15 hover:border-crimson-500/50 text-sm font-mono text-zinc-100 transition-all active:scale-95 cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-crimson-400"></i>
+          <span>Return to Home</span>
+        </button>
+      </div>
+
     </div>
   </section>
 
   <!-- MY GAMES SECTION (PERSONAL PROJECTS & DEVELOPED GAMES) -->
-  <section id="my-games" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08] bg-gradient-to-b from-transparent via-crimson-950/[0.07] to-transparent">
+  <section id="my-games" data-home-only="true" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08] bg-gradient-to-b from-transparent via-crimson-950/[0.07] to-transparent">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       
       <!-- Section Header -->
@@ -335,7 +358,7 @@
   </section>
 
   <!-- DISCORD & COMMUNITY OPERATIONS SECTION -->
-  <section id="operations" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08]">
+  <section id="operations" data-home-only="true" class="relative z-10 py-14 sm:py-24 border-b border-white/[0.08]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="reveal-up mb-12">
         <div class="font-mono text-xs uppercase tracking-widest text-crimson-500 mb-2">| EXPERIENCE</div>
@@ -400,7 +423,7 @@
   </section>
 
   <!-- CONTACT SECTION -->
-  <section id="contact" class="relative z-10 py-14 sm:py-24">
+  <section id="contact" data-home-only="true" class="relative z-10 py-14 sm:py-24">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="reveal-up bg-surface border border-crimson-600/40 rounded-2xl p-6 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl relative overflow-hidden">
         <div class="absolute -right-24 -top-24 w-72 h-72 bg-crimson-600/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -425,7 +448,7 @@
   </section>
 
   <!-- FOOTER -->
-  <footer class="relative z-10 border-t border-white/[0.08] py-8 text-xs font-mono text-zinc-500">
+  <footer id="site-footer" data-home-only="true" class="relative z-10 border-t border-white/[0.08] py-8 text-xs font-mono text-zinc-500">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
       <div>&copy; <span id="year"></span> Bluzor | Roblox & Discord Community Management</div>
       <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="hover:text-crimson-400 transition-colors">
