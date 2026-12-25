@@ -120,7 +120,9 @@
       '/operations': 'operations',
       '/contact': 'contact',
     };
-    let scrollSpyLockUntil = 0;
+    let programmaticScrollActive = false;
+    let scrollSpyIdleTimer = null;
+    let scrollSpyMaxTimer = null;
     let scrollSpyRafPending = false;
     let pathRoutingBound = false;
 
@@ -140,8 +142,30 @@
       }
     }
 
-    function lockScrollSpy(ms = 800) {
-      scrollSpyLockUntil = Date.now() + ms;
+    function releaseScrollSpyLock() {
+      programmaticScrollActive = false;
+      if (scrollSpyIdleTimer) {
+        clearTimeout(scrollSpyIdleTimer);
+        scrollSpyIdleTimer = null;
+      }
+      if (scrollSpyMaxTimer) {
+        clearTimeout(scrollSpyMaxTimer);
+        scrollSpyMaxTimer = null;
+      }
+    }
+
+    function lockScrollSpy(maxMs = 2500) {
+      releaseScrollSpyLock();
+      programmaticScrollActive = true;
+      // Keep locked while smooth scroll is moving; unlock shortly after it stops.
+      scrollSpyIdleTimer = setTimeout(releaseScrollSpyLock, 320);
+      scrollSpyMaxTimer = setTimeout(releaseScrollSpyLock, maxMs);
+    }
+
+    function bumpScrollSpyIdle() {
+      if (!programmaticScrollActive) return;
+      if (scrollSpyIdleTimer) clearTimeout(scrollSpyIdleTimer);
+      scrollSpyIdleTimer = setTimeout(releaseScrollSpyLock, 200);
     }
 
     function stripUrlHash() {
@@ -154,7 +178,7 @@
 
     function getCurrentScrollPath() {
       if (isAllGamesView) return '/games';
-      if (window.scrollY < 120) return '/home';
+      if (window.scrollY < 100) return '/home';
       const docHeight = document.documentElement.scrollHeight;
       if (window.innerHeight + window.scrollY >= docHeight - 40) return '/contact';
 
@@ -173,7 +197,11 @@
 
     function syncPathFromScroll() {
       scrollSpyRafPending = false;
-      if (isAllGamesView || Date.now() < scrollSpyLockUntil) return;
+      if (isAllGamesView) return;
+      if (programmaticScrollActive) {
+        bumpScrollSpyIdle();
+        return;
+      }
       setRoutePath(getCurrentScrollPath(), false);
     }
 
@@ -184,7 +212,7 @@
       } else if (PATH_TO_SECTION_ID[currentPath] && currentPath !== '/home') {
         setRoutePath(currentPath, false);
         const targetId = PATH_TO_SECTION_ID[currentPath];
-        lockScrollSpy(900);
+        lockScrollSpy(1200);
         requestAnimationFrame(() => {
           const el = document.getElementById(targetId);
           if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -197,9 +225,30 @@
       pathRoutingBound = true;
 
       window.addEventListener('scroll', () => {
+        if (programmaticScrollActive) {
+          bumpScrollSpyIdle();
+          return;
+        }
         if (scrollSpyRafPending) return;
         scrollSpyRafPending = true;
         requestAnimationFrame(syncPathFromScroll);
+      }, { passive: true });
+
+      window.addEventListener('scrollend', () => {
+        if (programmaticScrollActive) releaseScrollSpyLock();
+      }, { passive: true });
+
+      // Cancel programmatic lock immediately if the visitor manually takes over scrolling.
+      ['wheel', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, () => {
+          if (programmaticScrollActive) releaseScrollSpyLock();
+        }, { passive: true });
+      });
+      window.addEventListener('keydown', (e) => {
+        if (!programmaticScrollActive) return;
+        if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+          releaseScrollSpyLock();
+        }
       }, { passive: true });
 
       window.addEventListener('popstate', () => {
@@ -235,12 +284,12 @@
 
     function openAllGamesView(updateHistory = true) {
       closeMobileNav();
+      lockScrollSpy(800);
+      setRoutePath('/games', updateHistory);
       isAllGamesView = true;
       document.body.classList.add('all-games-mode');
       renderGamesGrid();
       window.scrollTo({ top: 0, behavior: 'auto' });
-      lockScrollSpy(300);
-      setRoutePath('/games', updateHistory);
     }
 
     function returnToHome(scrollTop = true, updateHistory = true) {
@@ -249,30 +298,44 @@
       isAllGamesView = false;
       document.body.classList.remove('all-games-mode');
       if (wasAllGames) renderGamesGrid();
-      if (scrollTop) {
-        lockScrollSpy(800);
-        scrollPageToTop();
-      }
       setRoutePath('/home', updateHistory);
+      if (scrollTop) {
+        lockScrollSpy(2500);
+        if (wasAllGames) {
+          requestAnimationFrame(scrollPageToTop);
+        } else {
+          scrollPageToTop();
+        }
+      } else {
+        releaseScrollSpyLock();
+      }
     }
 
     function navigateToSection(sectionId, updateHistory = true) {
       closeMobileNav();
-      if (isAllGamesView) {
+      const wasAllGames = isAllGamesView;
+      if (wasAllGames) {
         isAllGamesView = false;
         document.body.classList.remove('all-games-mode');
         renderGamesGrid();
       }
       const targetPath = SECTION_ID_TO_PATH[sectionId] || '/home';
-      lockScrollSpy(850);
+      lockScrollSpy(2500);
       setRoutePath(targetPath, updateHistory);
-      if (sectionId === 'hero-section') {
-        scrollPageToTop();
-        return;
-      }
-      const target = document.getElementById(sectionId);
-      if (target) {
-        target.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth', block: 'start' });
+      const performScroll = () => {
+        if (sectionId === 'hero-section') {
+          scrollPageToTop();
+          return;
+        }
+        const target = document.getElementById(sectionId);
+        if (target) {
+          target.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth', block: 'start' });
+        }
+      };
+      if (wasAllGames) {
+        requestAnimationFrame(performScroll);
+      } else {
+        performScroll();
       }
     }
     const AUTO_REFRESH_MS = 10000;
