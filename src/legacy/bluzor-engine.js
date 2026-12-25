@@ -99,10 +99,122 @@
     let isAllGamesView = false;
     let autoRefreshTimer = null;
 
+    const SECTION_PATHS = [
+      { id: 'hero-section', path: '/home' },
+      { id: 'games', path: '/games' },
+      { id: 'my-games', path: '/projects' },
+      { id: 'operations', path: '/operations' },
+      { id: 'contact', path: '/contact' },
+    ];
+    const SECTION_ID_TO_PATH = {
+      'hero-section': '/home',
+      'games': '/games',
+      'my-games': '/projects',
+      'operations': '/operations',
+      'contact': '/contact',
+    };
+    const PATH_TO_SECTION_ID = {
+      '/home': 'hero-section',
+      '/games': 'games',
+      '/projects': 'my-games',
+      '/operations': 'operations',
+      '/contact': 'contact',
+    };
+    let scrollSpyLockUntil = 0;
+    let scrollSpyRafPending = false;
+    let pathRoutingBound = false;
+
+    function normalizeRoutePath(rawPath) {
+      const cleaned = (rawPath || '/').replace(/\/+$/, '');
+      return cleaned || '/';
+    }
+
+    function setRoutePath(targetPath, push = false) {
+      const normalized = normalizeRoutePath(targetPath);
+      const nextUrl = normalized + location.search;
+      if (normalizeRoutePath(location.pathname) === normalized && !location.hash) return;
+      if (push) {
+        history.pushState({ path: normalized }, '', nextUrl);
+      } else {
+        history.replaceState({ path: normalized }, '', nextUrl);
+      }
+    }
+
+    function lockScrollSpy(ms = 800) {
+      scrollSpyLockUntil = Date.now() + ms;
+    }
+
     function stripUrlHash() {
       if (location.hash) {
-        history.replaceState(null, '', location.pathname + location.search);
+        const path = normalizeRoutePath(location.pathname);
+        const safePath = PATH_TO_SECTION_ID[path] ? path : '/home';
+        history.replaceState({ path: safePath }, '', safePath + location.search);
       }
+    }
+
+    function getCurrentScrollPath() {
+      if (isAllGamesView) return '/games';
+      if (window.scrollY < 120) return '/home';
+      const docHeight = document.documentElement.scrollHeight;
+      if (window.innerHeight + window.scrollY >= docHeight - 40) return '/contact';
+
+      const anchorY = Math.min(window.innerHeight * 0.35, 280);
+      let activePath = '/home';
+      for (const entry of SECTION_PATHS) {
+        const el = document.getElementById(entry.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= anchorY) {
+          activePath = entry.path;
+        }
+      }
+      return activePath;
+    }
+
+    function syncPathFromScroll() {
+      scrollSpyRafPending = false;
+      if (isAllGamesView || Date.now() < scrollSpyLockUntil) return;
+      setRoutePath(getCurrentScrollPath(), false);
+    }
+
+    function initPathRouting() {
+      const currentPath = normalizeRoutePath(location.pathname);
+      if (currentPath === '/games') {
+        openAllGamesView(false);
+      } else if (PATH_TO_SECTION_ID[currentPath] && currentPath !== '/home') {
+        setRoutePath(currentPath, false);
+        const targetId = PATH_TO_SECTION_ID[currentPath];
+        lockScrollSpy(900);
+        requestAnimationFrame(() => {
+          const el = document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        });
+      } else {
+        setRoutePath('/home', false);
+      }
+
+      if (pathRoutingBound) return;
+      pathRoutingBound = true;
+
+      window.addEventListener('scroll', () => {
+        if (scrollSpyRafPending) return;
+        scrollSpyRafPending = true;
+        requestAnimationFrame(syncPathFromScroll);
+      }, { passive: true });
+
+      window.addEventListener('popstate', () => {
+        const path = normalizeRoutePath(location.pathname);
+        if (path === '/games') {
+          openAllGamesView(false);
+          return;
+        }
+        const sectionId = PATH_TO_SECTION_ID[path];
+        if (!sectionId || sectionId === 'hero-section') {
+          returnToHome(true, false);
+        } else {
+          navigateToSection(sectionId, false);
+        }
+      });
     }
 
     function closeMobileNav() {
@@ -121,32 +233,42 @@
       window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
     }
 
-    function openAllGamesView() {
+    function openAllGamesView(updateHistory = true) {
       closeMobileNav();
-      stripUrlHash();
       isAllGamesView = true;
       document.body.classList.add('all-games-mode');
       renderGamesGrid();
       window.scrollTo({ top: 0, behavior: 'auto' });
+      lockScrollSpy(300);
+      setRoutePath('/games', updateHistory);
     }
 
-    function returnToHome(scrollTop = true) {
+    function returnToHome(scrollTop = true, updateHistory = true) {
       closeMobileNav();
-      stripUrlHash();
       const wasAllGames = isAllGamesView;
       isAllGamesView = false;
       document.body.classList.remove('all-games-mode');
       if (wasAllGames) renderGamesGrid();
-      if (scrollTop) scrollPageToTop();
+      if (scrollTop) {
+        lockScrollSpy(800);
+        scrollPageToTop();
+      }
+      setRoutePath('/home', updateHistory);
     }
 
-    function navigateToSection(sectionId) {
+    function navigateToSection(sectionId, updateHistory = true) {
       closeMobileNav();
-      stripUrlHash();
       if (isAllGamesView) {
         isAllGamesView = false;
         document.body.classList.remove('all-games-mode');
         renderGamesGrid();
+      }
+      const targetPath = SECTION_ID_TO_PATH[sectionId] || '/home';
+      lockScrollSpy(850);
+      setRoutePath(targetPath, updateHistory);
+      if (sectionId === 'hero-section') {
+        scrollPageToTop();
+        return;
       }
       const target = document.getElementById(sectionId);
       if (target) {
@@ -2127,35 +2249,35 @@
       inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
     }
 
-function initInquiryCooldown() {
-  if (getInquiryCooldownRemainingSec() > 0) {
-    if (inquiryCooldownTimer) clearInterval(inquiryCooldownTimer);
-    inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
-  }
-  updateInquiryRatePlaceholder();
-  syncInquiryCooldownUI();
-}
+    function initInquiryCooldown() {
+      if (getInquiryCooldownRemainingSec() > 0) {
+        if (inquiryCooldownTimer) clearInterval(inquiryCooldownTimer);
+        inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
+      }
+      updateInquiryRatePlaceholder();
+      syncInquiryCooldownUI();
+    }
 
-function updateInquiryRatePlaceholder() {
-  const payment = document.getElementById("inq-payment")?.value || "Free Plan";
-  const labelEl = document.getElementById("inq-rate-label");
-  const rateEl = document.getElementById("inq-rate");
-  if (!labelEl || !rateEl) return;
-  if (payment === "Robux (Weekly/Monthly)") {
-    labelEl.textContent = "Robux Offer";
-    rateEl.disabled = false;
-    rateEl.placeholder = "e.g. 15,000 R$/week or 60,000 R$/month";
-  } else if (payment === "% of the game") {
-    labelEl.textContent = "Percentage Offer";
-    rateEl.disabled = false;
-    rateEl.placeholder = "e.g. 10%";
-  } else {
-    labelEl.textContent = "Offer (Optional)";
-    rateEl.value = "";
-    rateEl.disabled = true;
-    rateEl.placeholder = "No payment required";
-  }
-}
+    function updateInquiryRatePlaceholder() {
+      const payment = document.getElementById("inq-payment")?.value || "Free Plan";
+      const labelEl = document.getElementById("inq-rate-label");
+      const rateEl = document.getElementById("inq-rate");
+      if (!labelEl || !rateEl) return;
+      if (payment === "Robux (Weekly/Monthly)") {
+        labelEl.textContent = "Robux Offer";
+        rateEl.disabled = false;
+        rateEl.placeholder = "e.g. 15,000 R$/week or 60,000 R$/month";
+      } else if (payment === "% of the game") {
+        labelEl.textContent = "Percentage Offer";
+        rateEl.disabled = false;
+        rateEl.placeholder = "e.g. 10%";
+      } else {
+        labelEl.textContent = "Offer (Optional)";
+        rateEl.value = "";
+        rateEl.disabled = true;
+        rateEl.placeholder = "No payment required";
+      }
+    }
 
     async function handleInquirySubmit(event) {
       event.preventDefault();
@@ -2168,16 +2290,16 @@ function updateInquiryRatePlaceholder() {
         return;
       }
 
-const selectedPayment = (document.getElementById("inq-payment")?.value || "Free Plan").trim();
-const payload = {
-  game: (document.getElementById("inq-game")?.value || "").trim(),
-  discord: (document.getElementById("inq-discord")?.value || "").trim(),
-  mau: (document.getElementById("inq-mau")?.value || "").trim(),
-  ccu: (document.getElementById("inq-ccu")?.value || "").trim(),
-  payment: selectedPayment,
-  rate: selectedPayment === "Free Plan" ? "" : (document.getElementById("inq-rate")?.value || "").trim(),
-  notes: (document.getElementById("inq-notes")?.value || "").trim(),
-};
+      const selectedPayment = (document.getElementById("inq-payment")?.value || "Free Plan").trim();
+      const payload = {
+        game: (document.getElementById("inq-game")?.value || "").trim(),
+        discord: (document.getElementById("inq-discord")?.value || "").trim(),
+        mau: (document.getElementById("inq-mau")?.value || "").trim(),
+        ccu: (document.getElementById("inq-ccu")?.value || "").trim(),
+        payment: selectedPayment,
+        rate: selectedPayment === "Free Plan" ? "" : (document.getElementById("inq-rate")?.value || "").trim(),
+        notes: (document.getElementById("inq-notes")?.value || "").trim(),
+      };
 
       const lines = [
         "Hey Bluzor! I'd like to request Community Management:",
@@ -2513,6 +2635,7 @@ const payload = {
       initInquiryCooldown();
       applyWebsiteStyle('normal');
       renderGamesGrid();
+      initPathRouting();
       loadPrivateCommunities();
       loadCommunityTotal();
 
