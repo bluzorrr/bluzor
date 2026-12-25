@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Index } from "./index";
 
-const ALLOWED_SECTIONS = new Set(["home", "games", "projects", "operations", "contact"]);
+const ALLOWED_SECTIONS = new Set(["home", "list", "games", "projects", "operations", "contact"]);
 
 export const Route = createFileRoute("/$")({
   loader: ({ params }) => {
