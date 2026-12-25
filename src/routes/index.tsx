@@ -1,14 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import bodyMarkup from "@/legacy/bluzor-body.html?raw";
 import engineSource from "@/legacy/bluzor-engine.js?raw";
 import themeBuilderSource from "@/legacy/theme-builder.js?raw";
-import verifiedAsset from "@/assets/verified.png.asset.json";
-import avatarAsset from "@/assets/bluzor_avatar.webp.asset.json";
-import hoverSound from "@/assets/ui_hover.mp3.asset.json";
-import clickSound from "@/assets/ui_click.mp3.asset.json";
-import musicTrack from "@/assets/background_music.mp3.asset.json";
 import epicFace from "@/assets/epic_smiley.webp.asset.json";
 import christmasMusic from "@/assets/christmas_music.mp3.asset.json";
 import halloweenMusic from "@/assets/halloween_music.mp3.asset.json";
@@ -19,6 +15,8 @@ import pumpkinImage from "@/assets/halloween_pumpkin.png.asset.json";
 import { assetUrl } from "@/lib/asset-url";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import { PWAInstallButton } from "@/components/ui/PWAInstallButton";
+import { OfflineIndicator } from "@/components/ui/OfflineIndicator";
 
 const pageMarkup = bodyMarkup
   .replace("__BLUZOR_VERIFIED_SRC__", "/verified.png")
@@ -143,8 +141,48 @@ declare global {
   }
 }
 
-function Index() {
+export function Index() {
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  const [mobileMenuSlot, setMobileMenuSlot] = useState<HTMLElement | null>(null);
+  const [heroSlot, setHeroSlot] = useState<HTMLElement | null>(null);
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
+
   useEffect(() => {
+    const actionsRow = document.querySelector("header > div > div:last-child");
+    if (actionsRow) {
+      let mount = actionsRow.querySelector<HTMLElement>("[data-pwa-slot='header']");
+      if (!mount) {
+        mount = document.createElement("span");
+        mount.className = "contents";
+        mount.setAttribute("data-pwa-slot", "header");
+        const musicBtn = document.getElementById("music-toggle");
+        if (musicBtn && musicBtn.parentElement === actionsRow) {
+          actionsRow.insertBefore(mount, musicBtn);
+        } else {
+          actionsRow.appendChild(mount);
+        }
+      }
+      setHeaderSlot(mount);
+    }
+
+    const mobileNavList = document.querySelector("#mobile-nav > div");
+    if (mobileNavList) {
+      let menuMount = mobileNavList.querySelector<HTMLElement>("[data-pwa-slot='menu']");
+      if (!menuMount) {
+        menuMount = document.createElement("div");
+        menuMount.className = "border-t border-white/[0.06]";
+        menuMount.setAttribute("data-pwa-slot", "menu");
+        mobileNavList.appendChild(menuMount);
+      }
+      setMobileMenuSlot(menuMount);
+    }
+
+    const heroInstallEl = document.getElementById("hero-install-slot");
+    if (heroInstallEl) setHeroSlot(heroInstallEl);
+
+    const footerInstallEl = document.getElementById("footer-install-slot");
+    if (footerInstallEl) setFooterSlot(footerInstallEl);
+
     // The original page's script runs as a classic script so its inline onclick handlers find
     // their global functions. It must only run once per page load.
     if (window.__bluzorEngineLoaded) return;
@@ -162,5 +200,15 @@ function Index() {
     script.textContent = themeBuilderSource + "\n" + engineSource;
     document.body.appendChild(script);
   }, []);
-  return <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />;
+
+  return (
+    <>
+      <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />
+      {headerSlot && createPortal(<PWAInstallButton variant="header" />, headerSlot)}
+      {mobileMenuSlot && createPortal(<PWAInstallButton variant="menu" />, mobileMenuSlot)}
+      {heroSlot && createPortal(<PWAInstallButton variant="hero" />, heroSlot)}
+      {footerSlot && createPortal(<PWAInstallButton variant="footer" />, footerSlot)}
+      <OfflineIndicator />
+    </>
+  );
 }
