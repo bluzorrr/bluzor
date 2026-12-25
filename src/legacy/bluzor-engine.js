@@ -101,26 +101,28 @@
 
     const SECTION_PATHS = [
       { id: 'hero-section', path: '/home' },
-      { id: 'games', path: '/games' },
+      { id: 'games', path: '/list' },
       { id: 'my-games', path: '/projects' },
       { id: 'operations', path: '/operations' },
       { id: 'contact', path: '/contact' },
     ];
     const SECTION_ID_TO_PATH = {
       'hero-section': '/home',
-      'games': '/games',
+      'games': '/list',
       'my-games': '/projects',
       'operations': '/operations',
       'contact': '/contact',
     };
     const PATH_TO_SECTION_ID = {
       '/home': 'hero-section',
-      '/games': 'games',
+      '/list': 'games',
       '/projects': 'my-games',
       '/operations': 'operations',
       '/contact': 'contact',
     };
     let programmaticScrollActive = false;
+    let pendingRoutePath = null;
+    let pendingRoutePush = false;
     let scrollSpyIdleTimer = null;
     let scrollSpyMaxTimer = null;
     let scrollSpyRafPending = false;
@@ -142,7 +144,7 @@
       }
     }
 
-    function releaseScrollSpyLock() {
+    function releaseScrollSpyLock(commitPending = true) {
       programmaticScrollActive = false;
       if (scrollSpyIdleTimer) {
         clearTimeout(scrollSpyIdleTimer);
@@ -152,26 +154,34 @@
         clearTimeout(scrollSpyMaxTimer);
         scrollSpyMaxTimer = null;
       }
+      const nextPath = pendingRoutePath;
+      const shouldPush = pendingRoutePush;
+      pendingRoutePath = null;
+      pendingRoutePush = false;
+      if (commitPending && nextPath) {
+        setRoutePath(nextPath, shouldPush);
+      }
     }
 
-    function lockScrollSpy(maxMs = 2500) {
-      releaseScrollSpyLock();
+    function lockScrollSpy(targetPath = null, push = false, maxMs = 2500) {
+      releaseScrollSpyLock(false);
       programmaticScrollActive = true;
-      // Keep locked while smooth scroll is moving; unlock shortly after it stops.
-      scrollSpyIdleTimer = setTimeout(releaseScrollSpyLock, 320);
-      scrollSpyMaxTimer = setTimeout(releaseScrollSpyLock, maxMs);
+      pendingRoutePath = targetPath;
+      pendingRoutePush = push;
+      scrollSpyIdleTimer = setTimeout(() => releaseScrollSpyLock(true), 320);
+      scrollSpyMaxTimer = setTimeout(() => releaseScrollSpyLock(true), maxMs);
     }
 
     function bumpScrollSpyIdle() {
       if (!programmaticScrollActive) return;
       if (scrollSpyIdleTimer) clearTimeout(scrollSpyIdleTimer);
-      scrollSpyIdleTimer = setTimeout(releaseScrollSpyLock, 200);
+      scrollSpyIdleTimer = setTimeout(() => releaseScrollSpyLock(true), 180);
     }
 
     function stripUrlHash() {
       if (location.hash) {
         const path = normalizeRoutePath(location.pathname);
-        const safePath = PATH_TO_SECTION_ID[path] ? path : '/home';
+        const safePath = path === '/games' || PATH_TO_SECTION_ID[path] ? path : '/home';
         history.replaceState({ path: safePath }, '', safePath + location.search);
       }
     }
@@ -210,9 +220,8 @@
       if (currentPath === '/games') {
         openAllGamesView(false);
       } else if (PATH_TO_SECTION_ID[currentPath] && currentPath !== '/home') {
-        setRoutePath(currentPath, false);
         const targetId = PATH_TO_SECTION_ID[currentPath];
-        lockScrollSpy(1200);
+        lockScrollSpy(currentPath, false, 1200);
         requestAnimationFrame(() => {
           const el = document.getElementById(targetId);
           if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -235,19 +244,19 @@
       }, { passive: true });
 
       window.addEventListener('scrollend', () => {
-        if (programmaticScrollActive) releaseScrollSpyLock();
+        if (programmaticScrollActive) releaseScrollSpyLock(true);
       }, { passive: true });
 
       // Cancel programmatic lock immediately if the visitor manually takes over scrolling.
       ['wheel', 'touchstart'].forEach((evt) => {
         window.addEventListener(evt, () => {
-          if (programmaticScrollActive) releaseScrollSpyLock();
+          if (programmaticScrollActive) releaseScrollSpyLock(false);
         }, { passive: true });
       });
       window.addEventListener('keydown', (e) => {
         if (!programmaticScrollActive) return;
         if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
-          releaseScrollSpyLock();
+          releaseScrollSpyLock(false);
         }
       }, { passive: true });
 
@@ -284,12 +293,12 @@
 
     function openAllGamesView(updateHistory = true) {
       closeMobileNav();
-      lockScrollSpy(800);
-      setRoutePath('/games', updateHistory);
+      releaseScrollSpyLock(false);
       isAllGamesView = true;
       document.body.classList.add('all-games-mode');
       renderGamesGrid();
       window.scrollTo({ top: 0, behavior: 'auto' });
+      setRoutePath('/games', updateHistory);
     }
 
     function returnToHome(scrollTop = true, updateHistory = true) {
@@ -298,16 +307,16 @@
       isAllGamesView = false;
       document.body.classList.remove('all-games-mode');
       if (wasAllGames) renderGamesGrid();
-      setRoutePath('/home', updateHistory);
       if (scrollTop) {
-        lockScrollSpy(2500);
+        lockScrollSpy('/home', updateHistory, 2500);
         if (wasAllGames) {
           requestAnimationFrame(scrollPageToTop);
         } else {
           scrollPageToTop();
         }
       } else {
-        releaseScrollSpyLock();
+        releaseScrollSpyLock(false);
+        setRoutePath('/home', updateHistory);
       }
     }
 
@@ -320,8 +329,8 @@
         renderGamesGrid();
       }
       const targetPath = SECTION_ID_TO_PATH[sectionId] || '/home';
-      lockScrollSpy(2500);
-      setRoutePath(targetPath, updateHistory);
+      // Update URL only AFTER the smooth slide finishes so routers never interrupt the scroll.
+      lockScrollSpy(targetPath, updateHistory, 2500);
       const performScroll = () => {
         if (sectionId === 'hero-section') {
           scrollPageToTop();
