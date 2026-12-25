@@ -191,7 +191,7 @@ export const Route = createFileRoute('/api/contact-request')({
           { name: 'Discord Username', value: discord, inline: true },
           { name: 'Reported MAU', value: mau, inline: true },
           { name: 'Reported Avg. CCU', value: ccu, inline: true },
-          { name: 'Payment Method', value: rate ? `${payment} — ${rate}` : payment, inline: false },
+          { name: 'Payment Method', value: payment !== 'Free Plan' && rate ? `${payment} — ${rate}` : payment, inline: false },
         ];
         if (notes) fields.push({ name: 'Details / Needs', value: notes, inline: false });
 
