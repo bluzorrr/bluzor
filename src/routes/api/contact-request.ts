@@ -238,7 +238,7 @@ export const Route = createFileRoute('/api/contact-request')({
             headers: { 'Content-Type': 'application/json' },
             signal: AbortSignal.timeout(5000),
             body: JSON.stringify({
-              username: 'Bluzor Portfolio Requests',
+              username: 'Rieta Kahashi~',
               content: `<@${OWNER_DISCORD_ID}>`,
               allowed_mentions: { users: [OWNER_DISCORD_ID] },
               embeds: [embed],
