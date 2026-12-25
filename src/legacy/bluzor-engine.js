@@ -1014,6 +1014,9 @@
         saveGamesToStorage(false);
         renderPrivateCommunities();
         renderGamesGrid();
+        if (activeModalGameIndex !== null && gameModal.classList.contains("open")) {
+          populateGameModal(activeModalGameIndex, true);
+        }
 
         const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         document.getElementById("last-updated-label").textContent = `Synced ${now}`;
@@ -1784,18 +1787,43 @@
     // TELEMETRY POP-UP MODAL LOGIC
     // -------------------------------------------------------------------------
     const gameModal = document.getElementById("game-modal");
+    let activeModalGameIndex = null;
 
-    function openGameModal(index) {
+    function resetModalStatKeys() {
+      ["modal:live", "modal:ccu", "modal:peak", "modal:visits", "modal:favs", "modal:likes", "modal:dislikes"].forEach((key) => {
+        const prevRaf = activeStatAnimations.get(key);
+        if (prevRaf) {
+          cancelAnimationFrame(prevRaf);
+          activeStatAnimations.delete(key);
+        }
+        previousStatValues.delete(key);
+        displayedStatValues.delete(key);
+      });
+    }
+
+    function populateGameModal(index, isLiveUpdate = false) {
       const game = trackedGames[index];
-      if (!game) return;
+      if (!game) {
+        if (isLiveUpdate) closeGameModal();
+        return;
+      }
+
+      if (!isLiveUpdate) {
+        resetModalStatKeys();
+      }
+      activeModalGameIndex = index;
 
       const ratio = calculateLikeRatio(game.upVotes, game.downVotes);
       const currentCCU = Number(game.currentCCU || 0);
       const peakCCU = Math.max(Number(game.peakCCU || 0), currentCCU);
+      const visits = Number(game.visits || 0);
+      const favorites = Number(game.favorites || 0);
+      const upVotes = Number(game.upVotes || 0);
+      const downVotes = Number(game.downVotes || 0);
 
       const thumbEl = document.getElementById("modal-thumb");
       if (game.thumbnailUrl) {
-        thumbEl.src = game.thumbnailUrl;
+        if (thumbEl.src !== game.thumbnailUrl) thumbEl.src = game.thumbnailUrl;
         thumbEl.classList.remove("hidden");
       } else {
         thumbEl.classList.add("hidden");
@@ -1803,7 +1831,7 @@
 
       const iconEl = document.getElementById("modal-icon");
       if (game.iconUrl) {
-        iconEl.src = game.iconUrl;
+        if (iconEl.src !== game.iconUrl) iconEl.src = game.iconUrl;
         iconEl.classList.remove("hidden");
       } else {
         iconEl.classList.add("hidden");
@@ -1811,37 +1839,56 @@
 
       document.getElementById("modal-role").textContent = game.role || "Community Manager";
       document.getElementById("modal-game-title").textContent = game.name;
-      document.getElementById("modal-creator").innerHTML = `By ${escapeHtml(game.creatorName || "Roblox Studio")} ${verifiedBadge(game.creatorVerified)} • Universe #${escapeHtml(game.universeId)}`;
-      document.getElementById("modal-current-ccu").textContent = currentCCU.toLocaleString('en-US');
+      document.getElementById("modal-creator").innerHTML = `By ${escapeHtml(game.creatorName || "Roblox Studio")} ${verifiedBadge(game.creatorVerified)}`;
 
-      document.getElementById("stat-current-ccu").textContent = currentCCU.toLocaleString('en-US');
-      document.getElementById("stat-peak-ccu").textContent = peakCCU.toLocaleString('en-US');
-      document.getElementById("stat-visits").textContent = Number(game.visits || 0).toLocaleString('en-US');
-      document.getElementById("stat-favorites").textContent = formatCompactNumber(game.favorites || 0);
+      const fmtComma = (v) => Math.round(Number(v || 0)).toLocaleString('en-US');
+      const fmtCompact = (v) => formatCompactNumber(Math.round(Number(v || 0)));
+
+      animateStatNumber(document.getElementById("modal-current-ccu"), "modal:live", currentCCU, fmtComma, "stat-glow-emerald");
+      animateStatNumber(document.getElementById("stat-current-ccu"), "modal:ccu", currentCCU, fmtComma, "stat-glow-emerald");
+      animateStatNumber(document.getElementById("stat-peak-ccu"), "modal:peak", peakCCU, fmtComma);
+
+      const visitsEl = document.getElementById("stat-visits");
+      visitsEl.title = `${visits.toLocaleString('en-US')} total visits`;
+      animateStatNumber(visitsEl, "modal:visits", visits, fmtCompact);
+
+      const favsEl = document.getElementById("stat-favorites");
+      favsEl.title = `${favorites.toLocaleString('en-US')} favorites`;
+      animateStatNumber(favsEl, "modal:favs", favorites, fmtCompact);
 
       document.getElementById("stat-like-ratio").textContent = ratio !== null ? `${ratio}%` : "N/A";
-      document.getElementById("stat-likes-count").textContent = Number(game.upVotes || 0).toLocaleString('en-US');
-      document.getElementById("stat-dislikes-count").textContent = Number(game.downVotes || 0).toLocaleString('en-US');
+      const likesEl = document.getElementById("stat-likes-count");
+      likesEl.title = `${upVotes.toLocaleString('en-US')} likes`;
+      animateStatNumber(likesEl, "modal:likes", upVotes, fmtCompact, "stat-glow-emerald");
+      const dislikesEl = document.getElementById("stat-dislikes-count");
+      dislikesEl.title = `${downVotes.toLocaleString('en-US')} dislikes`;
+      animateStatNumber(dislikesEl, "modal:dislikes", downVotes, fmtCompact);
       document.getElementById("stat-like-bar").style.width = `${ratio !== null ? ratio : 0}%`;
 
       const discordBadge = document.getElementById("modal-discord-members");
       if (typeof game.discordLiveMembers === "number" && game.discordLiveMembers > 0) {
-        discordBadge.innerHTML = `<i class="fa-brands fa-discord text-indigo-400 mr-1"></i> ${game.discordLiveMembers.toLocaleString('en-US')} Members (${(game.discordLiveOnline || 0).toLocaleString('en-US')} online)`;
+        discordBadge.innerHTML = `<i class="fa-brands fa-discord text-indigo-400 mr-1"></i>${game.discordLiveMembers.toLocaleString('en-US')} (${(game.discordLiveOnline || 0).toLocaleString('en-US')} online)`;
       } else if (game.discordMembers) {
-        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i> ${game.discordMembers} Members`;
+        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i>${escapeHtml(game.discordMembers)}`;
       } else {
-        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i> Discord Managed`;
+        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i>Discord Managed`;
       }
 
-      document.getElementById("modal-description").textContent = game.description || "";
+      const descEl = document.getElementById("modal-description");
+      const cleanDesc = (game.description || "").trim();
+      descEl.textContent = cleanDesc;
+      descEl.classList.toggle("hidden", !cleanDesc);
+
       const highlightsList = document.getElementById("modal-highlights");
       highlightsList.innerHTML = "";
-      (game.highlights || []).forEach((item) => {
+      const highlights = Array.isArray(game.highlights) ? game.highlights.filter((item) => String(item || "").trim()) : [];
+      highlights.forEach((item) => {
         const li = document.createElement("li");
-        li.className = "flex items-start gap-2.5";
-        li.innerHTML = `<i class="fa-solid fa-check text-crimson-500 mt-1 text-xs shrink-0"></i><span>${item}</span>`;
+        li.className = "flex items-start gap-2";
+        li.innerHTML = `<i class="fa-solid fa-check text-crimson-500 mt-0.5 text-[10px] shrink-0"></i><span>${escapeHtml(item)}</span>`;
         highlightsList.appendChild(li);
       });
+      highlightsList.classList.toggle("hidden", highlights.length === 0);
 
       const placeIdForLink = game.rootPlaceId || game.placeId;
       const robloxLink = document.getElementById("modal-roblox-link");
@@ -1856,7 +1903,11 @@
       }
 
       document.getElementById("modal-edit-btn").onclick = () => openEditGameModal(index);
+    }
 
+    function openGameModal(index) {
+      if (!trackedGames[index]) return;
+      populateGameModal(index, false);
       gameModal.classList.add("open");
       document.body.style.overflow = "hidden";
     }
@@ -1864,6 +1915,7 @@
     function closeGameModal() {
       gameModal.classList.remove("open");
       document.body.style.overflow = "";
+      activeModalGameIndex = null;
     }
 
     // -------------------------------------------------------------------------
@@ -1987,21 +2039,233 @@
     // ONE-CLICK DISCORD HANDLE COPY + TOAST
     // -------------------------------------------------------------------------
     function copyDiscordHandle() {
+      copyTextToClipboard(
+        DISCORD_HANDLE,
+        () => showToast("Copied Discord Tag", `"${DISCORD_HANDLE}" copied to clipboard.`),
+        () => showToast("Discord Handle", `Add "${DISCORD_HANDLE}" on Discord.`)
+      );
+    }
+
+    function copyTextToClipboard(text, onSuccess, onFail) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onSuccess).catch(() => {
+          fallbackCopyText(text, onSuccess, onFail);
+        });
+        return;
+      }
+      fallbackCopyText(text, onSuccess, onFail);
+    }
+
+    function fallbackCopyText(text, onSuccess, onFail) {
       const temp = document.createElement("textarea");
-      temp.value = DISCORD_HANDLE;
+      temp.value = text;
       temp.style.position = "fixed";
       temp.style.opacity = "0";
       document.body.appendChild(temp);
       temp.select();
-
       try {
         document.execCommand("copy");
-        showToast("Copied Discord Tag", `"${DISCORD_HANDLE}" copied to clipboard.`);
+        if (onSuccess) onSuccess();
       } catch (e) {
-        showToast("Discord Handle", `Add "${DISCORD_HANDLE}" on Discord.`);
+        if (onFail) onFail();
       } finally {
         document.body.removeChild(temp);
       }
+    }
+
+    const INQUIRY_COOLDOWN_KEY = "bluzor_contact_cooldown_until";
+    const INQUIRY_COOLDOWN_MS = 60000;
+    let inquiryCooldownTimer = null;
+    let inquirySending = false;
+
+    function getInquiryCooldownRemainingSec() {
+      try {
+        const until = Number(localStorage.getItem(INQUIRY_COOLDOWN_KEY) || 0);
+        const remaining = Math.ceil((until - Date.now()) / 1000);
+        return remaining > 0 ? remaining : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function syncInquiryCooldownUI() {
+      const btn = document.getElementById("inq-submit-btn");
+      const label = document.getElementById("inq-submit-label");
+      const icon = document.getElementById("inq-submit-icon");
+      if (!btn || !label || !icon) return;
+
+      if (inquirySending) {
+        btn.disabled = true;
+        icon.className = "fa-solid fa-spinner fa-spin text-xs";
+        label.textContent = "Sending...";
+        return;
+      }
+
+      const remaining = getInquiryCooldownRemainingSec();
+      if (remaining > 0) {
+        btn.disabled = true;
+        icon.className = "fa-solid fa-clock text-xs";
+        label.textContent = `Wait ${remaining}s`;
+      } else {
+        btn.disabled = false;
+        icon.className = "fa-solid fa-paper-plane text-xs";
+        label.textContent = "Send Request";
+        if (inquiryCooldownTimer) {
+          clearInterval(inquiryCooldownTimer);
+          inquiryCooldownTimer = null;
+        }
+      }
+    }
+
+    function startInquiryCooldown(seconds = 60) {
+      const ms = Math.max(1, Number(seconds) || 60) * 1000;
+      try {
+        localStorage.setItem(INQUIRY_COOLDOWN_KEY, String(Date.now() + ms));
+      } catch (_) {}
+      if (inquiryCooldownTimer) clearInterval(inquiryCooldownTimer);
+      syncInquiryCooldownUI();
+      inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
+    }
+
+    function initInquiryCooldown() {
+      if (getInquiryCooldownRemainingSec() > 0) {
+        if (inquiryCooldownTimer) clearInterval(inquiryCooldownTimer);
+        inquiryCooldownTimer = setInterval(syncInquiryCooldownUI, 1000);
+      }
+      syncInquiryCooldownUI();
+    }
+
+    function updateInquiryRatePlaceholder() {
+      const payment = document.getElementById("inq-payment")?.value || "% of the game";
+      const labelEl = document.getElementById("inq-rate-label");
+      const rateEl = document.getElementById("inq-rate");
+      if (!labelEl || !rateEl) return;
+      if (payment === "Robux (Weekly)") {
+        labelEl.textContent = "Weekly Robux Offer";
+        rateEl.placeholder = "e.g. 15,000 R$/week";
+      } else if (payment === "Robux (Monthly)") {
+        labelEl.textContent = "Monthly Robux Offer";
+        rateEl.placeholder = "e.g. 60,000 R$/month";
+      } else {
+        labelEl.textContent = "Percentage Offer";
+        rateEl.placeholder = "e.g. 10%";
+      }
+    }
+
+    async function handleInquirySubmit(event) {
+      event.preventDefault();
+      if (inquirySending) return;
+
+      const remaining = getInquiryCooldownRemainingSec();
+      if (remaining > 0) {
+        showToast("Please Wait", `You can send another request in ${remaining}s.`);
+        syncInquiryCooldownUI();
+        return;
+      }
+
+      const payload = {
+        game: (document.getElementById("inq-game")?.value || "").trim(),
+        discord: (document.getElementById("inq-discord")?.value || "").trim(),
+        mau: (document.getElementById("inq-mau")?.value || "").trim(),
+        ccu: (document.getElementById("inq-ccu")?.value || "").trim(),
+        payment: (document.getElementById("inq-payment")?.value || "% of the game").trim(),
+        rate: (document.getElementById("inq-rate")?.value || "").trim(),
+        notes: (document.getElementById("inq-notes")?.value || "").trim(),
+      };
+
+      const lines = [
+        "Hey Bluzor! I'd like to request Community Management:",
+        "",
+        `Game: ${payload.game}`,
+        `Discord: ${payload.discord}`,
+        `Monthly Active Users (MAU): ${payload.mau}`,
+        `Avg Daily CCU: ${payload.ccu}`,
+        `Payment: ${payload.payment}${payload.rate ? ` — ${payload.rate}` : ""}`,
+      ];
+      if (payload.notes) {
+        lines.push(`Details: ${payload.notes}`);
+      }
+      const message = lines.join("\n");
+
+      const formEl = document.getElementById("contact-inquiry-form");
+      const previewWrap = document.getElementById("inq-preview-wrap");
+      const previewText = document.getElementById("inq-preview-text");
+      const statusBadge = document.getElementById("inq-status-badge");
+      const statusTitle = document.getElementById("inq-status-title");
+
+      inquirySending = true;
+      syncInquiryCooldownUI();
+
+      try {
+        const res = await fetch("/api/contact-request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 429 && data.retryAfterSec) {
+          startInquiryCooldown(data.retryAfterSec);
+          showToast("Cooldown Active", `Please wait ${data.retryAfterSec}s before sending again.`);
+          return;
+        }
+
+        if (!res.ok) {
+          if (previewText) previewText.value = message;
+          if (previewWrap) {
+            previewWrap.classList.remove("hidden", "border-emerald-500/35");
+            previewWrap.classList.add("border-amber-500/40");
+          }
+          if (statusBadge) statusBadge.className = "inline-flex items-center gap-2 font-mono text-xs text-amber-400";
+          if (statusTitle) statusTitle.textContent = "Could not auto-send — copy & DM bluzor. on Discord";
+          if (formEl) formEl.classList.add("hidden");
+          showToast("Send Notice", escapeHtml(data.message || "Please copy the summary and DM bluzor. on Discord."));
+          return;
+        }
+
+        startInquiryCooldown(data.cooldownSec || Math.ceil(INQUIRY_COOLDOWN_MS / 1000));
+        if (previewText) previewText.value = message;
+        if (previewWrap) {
+          previewWrap.classList.remove("hidden", "border-amber-500/40");
+          previewWrap.classList.add("border-emerald-500/35");
+        }
+        if (statusBadge) statusBadge.className = "inline-flex items-center gap-2 font-mono text-xs text-emerald-400";
+        if (statusTitle) statusTitle.textContent = "Request sent to Bluzor on Discord!";
+        if (formEl) formEl.classList.add("hidden");
+        showToast("Request Sent!", "Your details were delivered to Bluzor on Discord.");
+      } catch (_) {
+        if (previewText) previewText.value = message;
+        if (previewWrap) {
+          previewWrap.classList.remove("hidden", "border-emerald-500/35");
+          previewWrap.classList.add("border-amber-500/40");
+        }
+        if (statusBadge) statusBadge.className = "inline-flex items-center gap-2 font-mono text-xs text-amber-400";
+        if (statusTitle) statusTitle.textContent = "Connection issue — copy & DM bluzor. on Discord";
+        if (formEl) formEl.classList.add("hidden");
+        showToast("Network Error", "Please copy the summary and DM bluzor. on Discord.");
+      } finally {
+        inquirySending = false;
+        syncInquiryCooldownUI();
+      }
+    }
+
+    function copyInquirySummary() {
+      const text = document.getElementById("inq-preview-text")?.value || "";
+      if (!text) return;
+      copyTextToClipboard(
+        text,
+        () => showToast("Copied Summary", `Ready to paste into a DM to "${DISCORD_HANDLE}".`),
+        () => showToast("Copy Manually", "Select the message box to copy it.")
+      );
+    }
+
+    function editInquiryDetails() {
+      const formEl = document.getElementById("contact-inquiry-form");
+      const previewWrap = document.getElementById("inq-preview-wrap");
+      if (previewWrap) previewWrap.classList.add("hidden");
+      if (formEl) formEl.classList.remove("hidden");
+      syncInquiryCooldownUI();
+      document.getElementById("inq-game")?.focus();
     }
 
     function showToast(title, message) {
@@ -2240,6 +2504,7 @@
       initScrollReveals();
       initUiSounds();
       initBackgroundMusic();
+      initInquiryCooldown();
       applyWebsiteStyle('normal');
       renderGamesGrid();
       loadPrivateCommunities();
