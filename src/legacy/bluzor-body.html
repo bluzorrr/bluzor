@@ -441,9 +441,9 @@
             </p>
             <div class="mt-5 pt-5 border-t border-white/[0.08] space-y-2 text-xs font-mono text-zinc-400">
               <div class="text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">Accepted Payment Options</div>
+              <div class="flex items-center gap-2"><i class="fa-solid fa-check text-crimson-500 text-[10px]"></i><span>Free Plan</span></div>
+              <div class="flex items-center gap-2"><i class="fa-solid fa-check text-crimson-500 text-[10px]"></i><span>Robux (Weekly/Monthly)</span></div>
               <div class="flex items-center gap-2"><i class="fa-solid fa-check text-crimson-500 text-[10px]"></i><span>% of the game</span></div>
-              <div class="flex items-center gap-2"><i class="fa-solid fa-check text-crimson-500 text-[10px]"></i><span>Robux (weekly)</span></div>
-              <div class="flex items-center gap-2"><i class="fa-solid fa-check text-crimson-500 text-[10px]"></i><span>Robux (monthly)</span></div>
             </div>
           </div>
         </div>
@@ -475,12 +475,11 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label for="inq-payment" class="block font-mono text-[10px] uppercase tracking-wider text-zinc-400 mb-1">Payment Method <span class="text-crimson-500">*</span></label>
-                <select id="inq-payment" onchange="updateInquiryRatePlaceholder()" class="w-full px-3 py-2.5 rounded-lg bg-surface border border-white/15 focus:border-crimson-500 focus:outline-none text-sm text-white">
-                  <option value="% of the game">% of the game</option>
-                  <option value="Robux (Weekly)">Robux (Weekly)</option>
-                  <option value="Robux (Monthly)">Robux (Monthly)</option>
-                </select>
+              <select id="inq-payment" onchange="updateInquiryRatePlaceholder()" class="w-full px-3 py-2.5 rounded-lg bg-surface border border-white/15 focus:border-crimson-500 focus:outline-none text-sm text-white">
+                <option value="Free Plan">Free Plan</option>
+                <option value="Robux (Weekly/Monthly)">Robux (Weekly/Monthly)</option>
+                <option value="% of the game">% of the game</option>
+            </select>
               </div>
               <div>
                 <label id="inq-rate-label" for="inq-rate" class="block font-mono text-[10px] uppercase tracking-wider text-zinc-400 mb-1">Percentage Offer</label>
