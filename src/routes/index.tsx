@@ -15,8 +15,8 @@ import pumpkinImage from "@/assets/halloween_pumpkin.png.asset.json";
 import { assetUrl } from "@/lib/asset-url";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { PWAInstallButton } from "@/components/ui/PWAInstallButton";
-import { OfflineIndicator } from "@/components/ui/OfflineIndicator";
+import { PWAInstallButton } from "@/components/PWAInstallButton";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
 
 const pageMarkup = bodyMarkup
   .replace("__BLUZOR_VERIFIED_SRC__", "/verified.png")
