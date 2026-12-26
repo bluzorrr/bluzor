@@ -128,6 +128,9 @@
     let scrollSpyRafPending = false;
     let pathRoutingBound = false;
 
+    const nativePushState = History.prototype.pushState;
+    const nativeReplaceState = History.prototype.replaceState;
+
     function normalizeRoutePath(rawPath) {
       const cleaned = (rawPath || '/').replace(/\/+$/, '');
       return cleaned || '/';
@@ -137,10 +140,12 @@
       const normalized = normalizeRoutePath(targetPath);
       const nextUrl = normalized + location.search;
       if (normalizeRoutePath(location.pathname) === normalized && !location.hash) return;
+      // Call the native browser History method so SPA routers (like TanStack Router)
+      // don't intercept the URL update and flash/remount the whole page.
       if (push) {
-        history.pushState({ path: normalized }, '', nextUrl);
+        nativePushState.call(window.history, window.history.state, '', nextUrl);
       } else {
-        history.replaceState({ path: normalized }, '', nextUrl);
+        nativeReplaceState.call(window.history, window.history.state, '', nextUrl);
       }
     }
 
@@ -182,7 +187,7 @@
       if (location.hash) {
         const path = normalizeRoutePath(location.pathname);
         const safePath = path === '/games' || PATH_TO_SECTION_ID[path] ? path : '/home';
-        history.replaceState({ path: safePath }, '', safePath + location.search);
+        nativeReplaceState.call(window.history, window.history.state, '', safePath + location.search);
       }
     }
 
@@ -1037,7 +1042,7 @@
       const url = new URL(location.href);
       if (value) url.searchParams.set('communitySearch', value); else url.searchParams.delete('communitySearch');
       url.searchParams.delete('communityPage');
-      history.replaceState(null, '', url);
+      nativeReplaceState.call(window.history, window.history.state, '', url);
       renderPrivateCommunities();
     }
 
@@ -1046,7 +1051,7 @@
       renderPrivateCommunities();
       const url = new URL(location.href);
       url.searchParams.set('communityPage', communityPage);
-      history.replaceState(null, '', url);
+      nativeReplaceState.call(window.history, window.history.state, '', url);
     }
 
     async function loadPrivateCommunities() {
