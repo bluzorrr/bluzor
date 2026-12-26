@@ -203,7 +203,7 @@ export function Index() {
 
   return (
     <>
-      <div className="contents" dangerouslySetInnerHTML={{ __html: pageMarkup }} />
+      <div className="contents" suppressHydrationWarning dangerouslySetInnerHTML={{__html: pageMarkup}} />
       {headerSlot && createPortal(<PWAInstallButton variant="header" />, headerSlot)}
       {mobileMenuSlot && createPortal(<PWAInstallButton variant="menu" />, mobileMenuSlot)}
       {heroSlot && createPortal(<PWAInstallButton variant="hero" />, heroSlot)}
