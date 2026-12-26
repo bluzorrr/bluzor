@@ -337,18 +337,19 @@
       // Update URL only AFTER the smooth slide finishes so routers never interrupt the scroll.
       lockScrollSpy(targetPath, updateHistory, 2500);
       const target = document.getElementById(sectionId);
-if (target) {
-  target.querySelectorAll(".reveal-up").forEach((el) => el.classList.add("is-visible"));
-}
-    const performScroll = () => {
-       if (sectionId === 'hero-section') {
+      if (target) {
+        target.querySelectorAll(".reveal-up").forEach((el) => el.classList.add("is-visible"));
+      }
+      const performScroll = () => {
+        if (sectionId === 'hero-section') {
           scrollPageToTop();
           return;
         }
-        const target = document.getElementById(sectionId);
-        if (target) {
-          target.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth', block: 'start' });
+        const scrollTarget = document.getElementById(sectionId);
+        if (scrollTarget) {
+          scrollTarget.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth', block: 'start' });
         }
+        revealVisibleElements();
       };
       if (wasAllGames) {
         requestAnimationFrame(performScroll);
@@ -1113,34 +1114,57 @@ if (target) {
       return { code: "", url: cleaned };
     }
 
-    async function fetchDiscordInviteCounts(rawDiscordInput) {
+    const discordInviteCache = new Map();
+
+    async function fetchDiscordInviteCounts(rawDiscordInput, force = false) {
       const parsed = parseDiscordInviteInput(rawDiscordInput);
       if (!parsed.code) return null;
+
+      const cacheKey = parsed.code;
+      const cached = discordInviteCache.get(cacheKey);
+      if (!force && cached && Date.now() < cached.expiresAt) {
+        return cached.data;
+      }
 
       const directUrl = `https://discord.com/api/v9/invites/${encodeURIComponent(parsed.code)}?with_counts=true&with_expiration=true`;
       const endpoints = [
         directUrl,
-        `https://corsproxy.io/?${encodeURIComponent(directUrl)}`,
         `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`
       ];
 
       for (const endpoint of endpoints) {
         try {
           const res = await fetch(endpoint, { signal: AbortSignal.timeout(1800) });
+          if (res.status === 404) {
+            // Cache expired/invalid invites for 30 minutes to stop console spam
+            discordInviteCache.set(cacheKey, { data: null, expiresAt: Date.now() + 30 * 60 * 1000 });
+            return null;
+          }
+          if (res.status === 429) {
+            const retryAfterSec = Number(res.headers.get("retry-after"));
+            const backoffMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+              ? Math.max(retryAfterSec * 1000, 60000)
+              : 120000;
+            discordInviteCache.set(cacheKey, { data: cached ? cached.data : null, expiresAt: Date.now() + backoffMs });
+            return cached ? cached.data : null;
+          }
           if (!res.ok) continue;
           const data = await res.json();
           if (data && typeof data.approximate_member_count === "number") {
-            return {
+            const result = {
               inviteCode: parsed.code,
               inviteUrl: parsed.url,
               guildName: data.guild?.name || "",
               memberCount: Number(data.approximate_member_count || 0),
               onlineCount: Number(data.approximate_presence_count || 0)
             };
+            discordInviteCache.set(cacheKey, { data: result, expiresAt: Date.now() + 5 * 60 * 1000 });
+            return result;
           }
         } catch (_) {}
       }
-      return null;
+      discordInviteCache.set(cacheKey, { data: cached ? cached.data : null, expiresAt: Date.now() + 60 * 1000 });
+      return cached ? cached.data : null;
     }
 
     async function refreshAllTrackedGames(showFeedback = false, options = {}) {
@@ -1217,7 +1241,8 @@ if (target) {
         saveGamesToStorage(false);
         renderPrivateCommunities();
         renderGamesGrid();
-        if (activeModalGameIndex !== null && gameModal.classList.contains("open")) {
+        const currentGameModal = getGameModalEl();
+        if (activeModalGameIndex !== null && currentGameModal && currentGameModal.classList.contains("open")) {
           populateGameModal(activeModalGameIndex, true);
         }
 
@@ -1445,12 +1470,14 @@ if (target) {
 
       card.addEventListener("click", (e) => {
         if (e.target.closest("[data-card-action]")) return;
-        openGameModal(Number(card.dataset.globalIndex));
+        const idxByUid = trackedGames.findIndex((g) => String(g.universeId) === String(card.dataset.universeId));
+        openGameModal(idxByUid >= 0 ? idxByUid : Number(card.dataset.globalIndex));
       });
       card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          openGameModal(Number(card.dataset.globalIndex));
+          const idxByUid = trackedGames.findIndex((g) => String(g.universeId) === String(card.dataset.universeId));
+          openGameModal(idxByUid >= 0 ? idxByUid : Number(card.dataset.globalIndex));
         }
       });
 
@@ -1992,6 +2019,10 @@ if (target) {
     const gameModal = document.getElementById("game-modal");
     let activeModalGameIndex = null;
 
+    function getGameModalEl() {
+      return document.getElementById("game-modal") || gameModal;
+    }
+
     function resetModalStatKeys() {
       ["modal:live", "modal:ccu", "modal:peak", "modal:visits", "modal:favs", "modal:likes", "modal:dislikes"].forEach((key) => {
         const prevRaf = activeStatAnimations.get(key);
@@ -2025,24 +2056,33 @@ if (target) {
       const downVotes = Number(game.downVotes || 0);
 
       const thumbEl = document.getElementById("modal-thumb");
-      if (game.thumbnailUrl) {
-        if (thumbEl.src !== game.thumbnailUrl) thumbEl.src = game.thumbnailUrl;
-        thumbEl.classList.remove("hidden");
-      } else {
-        thumbEl.classList.add("hidden");
+      if (thumbEl) {
+        if (game.thumbnailUrl) {
+          if (thumbEl.src !== game.thumbnailUrl) thumbEl.src = game.thumbnailUrl;
+          thumbEl.classList.remove("hidden");
+        } else {
+          thumbEl.classList.add("hidden");
+        }
       }
 
       const iconEl = document.getElementById("modal-icon");
-      if (game.iconUrl) {
-        if (iconEl.src !== game.iconUrl) iconEl.src = game.iconUrl;
-        iconEl.classList.remove("hidden");
-      } else {
-        iconEl.classList.add("hidden");
+      if (iconEl) {
+        if (game.iconUrl) {
+          if (iconEl.src !== game.iconUrl) iconEl.src = game.iconUrl;
+          iconEl.classList.remove("hidden");
+        } else {
+          iconEl.classList.add("hidden");
+        }
       }
 
-      document.getElementById("modal-role").textContent = game.role || "Community Manager";
-      document.getElementById("modal-game-title").textContent = game.name;
-      document.getElementById("modal-creator").innerHTML = `By ${escapeHtml(game.creatorName || "Roblox Studio")} ${verifiedBadge(game.creatorVerified)}`;
+      const roleEl = document.getElementById("modal-role");
+      if (roleEl) roleEl.textContent = game.role || "Community Manager";
+      const titleEl = document.getElementById("modal-game-title");
+      if (titleEl) titleEl.textContent = game.name;
+      const creatorEl = document.getElementById("modal-creator");
+      if (creatorEl) {
+        creatorEl.innerHTML = `By ${escapeHtml(game.creatorName || "Roblox Studio")} ${verifiedBadge(game.creatorVerified)}`;
+      }
 
       const fmtComma = (v) => Math.round(Number(v || 0)).toLocaleString('en-US');
       const fmtCompact = (v) => formatCompactNumber(Math.round(Number(v || 0)));
@@ -2052,71 +2092,94 @@ if (target) {
       animateStatNumber(document.getElementById("stat-peak-ccu"), "modal:peak", peakCCU, fmtComma);
 
       const visitsEl = document.getElementById("stat-visits");
-      visitsEl.title = `${visits.toLocaleString('en-US')} total visits`;
-      animateStatNumber(visitsEl, "modal:visits", visits, fmtCompact);
+      if (visitsEl) {
+        visitsEl.title = `${visits.toLocaleString('en-US')} total visits`;
+        animateStatNumber(visitsEl, "modal:visits", visits, fmtCompact);
+      }
 
       const favsEl = document.getElementById("stat-favorites");
-      favsEl.title = `${favorites.toLocaleString('en-US')} favorites`;
-      animateStatNumber(favsEl, "modal:favs", favorites, fmtCompact);
+      if (favsEl) {
+        favsEl.title = `${favorites.toLocaleString('en-US')} favorites`;
+        animateStatNumber(favsEl, "modal:favs", favorites, fmtCompact);
+      }
 
-      document.getElementById("stat-like-ratio").textContent = ratio !== null ? `${ratio}%` : "N/A";
+      const ratioEl = document.getElementById("stat-like-ratio");
+      if (ratioEl) ratioEl.textContent = ratio !== null ? `${ratio}%` : "N/A";
       const likesEl = document.getElementById("stat-likes-count");
-      likesEl.title = `${upVotes.toLocaleString('en-US')} likes`;
-      animateStatNumber(likesEl, "modal:likes", upVotes, fmtCompact, "stat-glow-emerald");
+      if (likesEl) {
+        likesEl.title = `${upVotes.toLocaleString('en-US')} likes`;
+        animateStatNumber(likesEl, "modal:likes", upVotes, fmtCompact, "stat-glow-emerald");
+      }
       const dislikesEl = document.getElementById("stat-dislikes-count");
-      dislikesEl.title = `${downVotes.toLocaleString('en-US')} dislikes`;
-      animateStatNumber(dislikesEl, "modal:dislikes", downVotes, fmtCompact);
-      document.getElementById("stat-like-bar").style.width = `${ratio !== null ? ratio : 0}%`;
+      if (dislikesEl) {
+        dislikesEl.title = `${downVotes.toLocaleString('en-US')} dislikes`;
+        animateStatNumber(dislikesEl, "modal:dislikes", downVotes, fmtCompact);
+      }
+      const likeBarEl = document.getElementById("stat-like-bar");
+      if (likeBarEl) likeBarEl.style.width = `${ratio !== null ? ratio : 0}%`;
 
       const discordBadge = document.getElementById("modal-discord-members");
-      if (typeof game.discordLiveMembers === "number" && game.discordLiveMembers > 0) {
-        discordBadge.innerHTML = `<i class="fa-brands fa-discord text-indigo-400 mr-1"></i>${game.discordLiveMembers.toLocaleString('en-US')} (${(game.discordLiveOnline || 0).toLocaleString('en-US')} online)`;
-      } else if (game.discordMembers) {
-        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i>${escapeHtml(game.discordMembers)}`;
-      } else {
-        discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i>Discord Managed`;
+      if (discordBadge) {
+        if (typeof game.discordLiveMembers === "number" && game.discordLiveMembers > 0) {
+          discordBadge.innerHTML = `<i class="fa-brands fa-discord text-indigo-400 mr-1"></i>${game.discordLiveMembers.toLocaleString('en-US')} (${(game.discordLiveOnline || 0).toLocaleString('en-US')} online)`;
+        } else if (game.discordMembers) {
+          discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i>${escapeHtml(game.discordMembers)}`;
+        } else {
+          discordBadge.innerHTML = `<i class="fa-brands fa-discord mr-1"></i>Discord Managed`;
+        }
       }
 
       const descEl = document.getElementById("modal-description");
-      const cleanDesc = (game.description || "").trim();
-      descEl.textContent = cleanDesc;
-      descEl.classList.toggle("hidden", !cleanDesc);
+      if (descEl) {
+        const cleanDesc = (game.description || "").trim();
+        descEl.textContent = cleanDesc;
+        descEl.classList.toggle("hidden", !cleanDesc);
+      }
 
       const highlightsList = document.getElementById("modal-highlights");
-      highlightsList.innerHTML = "";
-      const highlights = Array.isArray(game.highlights) ? game.highlights.filter((item) => String(item || "").trim()) : [];
-      highlights.forEach((item) => {
-        const li = document.createElement("li");
-        li.className = "flex items-start gap-2";
-        li.innerHTML = `<i class="fa-solid fa-check text-crimson-500 mt-0.5 text-[10px] shrink-0"></i><span>${escapeHtml(item)}</span>`;
-        highlightsList.appendChild(li);
-      });
-      highlightsList.classList.toggle("hidden", highlights.length === 0);
+      if (highlightsList) {
+        highlightsList.innerHTML = "";
+        const highlights = Array.isArray(game.highlights) ? game.highlights.filter((item) => String(item || "").trim()) : [];
+        highlights.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "flex items-start gap-2";
+          li.innerHTML = `<i class="fa-solid fa-check text-crimson-500 mt-0.5 text-[10px] shrink-0"></i><span>${escapeHtml(item)}</span>`;
+          highlightsList.appendChild(li);
+        });
+        highlightsList.classList.toggle("hidden", highlights.length === 0);
+      }
 
       const placeIdForLink = game.rootPlaceId || game.placeId;
       const robloxLink = document.getElementById("modal-roblox-link");
-      robloxLink.href = placeIdForLink ? `https://www.roblox.com/games/${placeIdForLink}` : "https://www.roblox.com";
-
-      const discordLink = document.getElementById("modal-discord-link");
-      if (game.discordUrl) {
-        discordLink.href = game.discordUrl;
-        discordLink.classList.remove("hidden");
-      } else {
-        discordLink.classList.add("hidden");
+      if (robloxLink) {
+        robloxLink.href = placeIdForLink ? `https://www.roblox.com/games/${placeIdForLink}` : "https://www.roblox.com";
       }
 
-      document.getElementById("modal-edit-btn").onclick = () => openEditGameModal(index);
+      const discordLink = document.getElementById("modal-discord-link");
+      if (discordLink) {
+        if (game.discordUrl) {
+          discordLink.href = game.discordUrl;
+          discordLink.classList.remove("hidden");
+        } else {
+          discordLink.classList.add("hidden");
+        }
+      }
+
+      const editBtn = document.getElementById("modal-edit-btn");
+      if (editBtn) editBtn.onclick = () => openEditGameModal(index);
     }
 
     function openGameModal(index) {
-      if (!trackedGames[index]) return;
+      const modal = getGameModalEl();
+      if (!modal || !trackedGames[index]) return;
       populateGameModal(index, false);
-      gameModal.classList.add("open");
+      modal.classList.add("open");
       document.body.style.overflow = "hidden";
     }
 
     function closeGameModal() {
-      gameModal.classList.remove("open");
+      const modal = getGameModalEl();
+      if (modal) modal.classList.remove("open");
       document.body.style.overflow = "";
       activeModalGameIndex = null;
     }
@@ -2216,6 +2279,7 @@ if (target) {
       document.getElementById("export-modal"),
       document.getElementById("owner-auth-modal")
     ].forEach((m) => {
+      if (!m) return;
       m.addEventListener("click", (e) => {
         if (e.target === m) {
           m.classList.remove("open");
@@ -2501,52 +2565,55 @@ if (target) {
     // SMOOTH SCROLL REVEALS & INTERACTIVE CARD SPOTLIGHT
     // -------------------------------------------------------------------------
     function revealVisibleElements() {
-  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-  document.querySelectorAll(".reveal-up:not(.is-visible)").forEach((el) => {
-    const rect = el.getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) return;
-    if (rect.top <= vh + 60) {
-      el.classList.add("is-visible");
-    }
-  });
-}
-
-function initScrollReveals() {
-  if (typeof IntersectionObserver !== "function" || shouldReduceMotion()) {
-    document.querySelectorAll(".reveal-up").forEach((el) => el.classList.add("is-visible"));
-    return;
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      document.querySelectorAll(".reveal-up:not(.is-visible)").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        // Skip elements that are currently display:none (e.g. hidden in all-games-mode).
+        if (rect.width === 0 && rect.height === 0) return;
+        if (rect.top <= vh + 60) {
+          el.classList.add("is-visible");
         }
       });
-    },
-    { threshold: 0.01, rootMargin: "0px 0px 40px 0px" }
-  );
+    }
 
-  document.querySelectorAll(".reveal-up").forEach((el) => observer.observe(el));
+    function initScrollReveals() {
+      if (typeof IntersectionObserver !== "function" || shouldReduceMotion()) {
+        document.querySelectorAll(".reveal-up").forEach((el) => el.classList.add("is-visible"));
+        return;
+      }
 
-  revealVisibleElements();
-  let revealRaf = false;
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (revealRaf) return;
-      revealRaf = true;
-      requestAnimationFrame(() => {
-        revealRaf = false;
-        revealVisibleElements();
-      });
-    },
-    { passive: true }
-  );
-  window.addEventListener("resize", revealVisibleElements, { passive: true });
-}
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.01, rootMargin: "0px 0px 40px 0px" }
+      );
+
+      document.querySelectorAll(".reveal-up").forEach((el) => observer.observe(el));
+
+      // Catch elements that were jumped past or unhidden after leaving View All Games.
+      revealVisibleElements();
+      let revealRaf = false;
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (revealRaf) return;
+          revealRaf = true;
+          requestAnimationFrame(() => {
+            revealRaf = false;
+            revealVisibleElements();
+          });
+        },
+        { passive: true }
+      );
+      window.addEventListener("resize", revealVisibleElements, { passive: true });
+    }
+
     function attachCardSpotlightListeners() {
       document.querySelectorAll(".game-card, .ops-card").forEach((card) => {
         card.onmousemove = (e) => {
