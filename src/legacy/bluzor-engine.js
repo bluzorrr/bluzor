@@ -336,8 +336,12 @@
       const targetPath = SECTION_ID_TO_PATH[sectionId] || '/home';
       // Update URL only AFTER the smooth slide finishes so routers never interrupt the scroll.
       lockScrollSpy(targetPath, updateHistory, 2500);
-      const performScroll = () => {
-        if (sectionId === 'hero-section') {
+      const target = document.getElementById(sectionId);
+if (target) {
+  target.querySelectorAll(".reveal-up").forEach((el) => el.classList.add("is-visible"));
+}
+    const performScroll = () => {
+       if (sectionId === 'hero-section') {
           scrollPageToTop();
           return;
         }
@@ -2496,22 +2500,53 @@
     // -------------------------------------------------------------------------
     // SMOOTH SCROLL REVEALS & INTERACTIVE CARD SPOTLIGHT
     // -------------------------------------------------------------------------
-    function initScrollReveals() {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-      );
-
-      document.querySelectorAll(".reveal-up").forEach((el) => observer.observe(el));
+    function revealVisibleElements() {
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+  document.querySelectorAll(".reveal-up:not(.is-visible)").forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+    if (rect.top <= vh + 60) {
+      el.classList.add("is-visible");
     }
+  });
+}
 
+function initScrollReveals() {
+  if (typeof IntersectionObserver !== "function" || shouldReduceMotion()) {
+    document.querySelectorAll(".reveal-up").forEach((el) => el.classList.add("is-visible"));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.01, rootMargin: "0px 0px 40px 0px" }
+  );
+
+  document.querySelectorAll(".reveal-up").forEach((el) => observer.observe(el));
+
+  revealVisibleElements();
+  let revealRaf = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (revealRaf) return;
+      revealRaf = true;
+      requestAnimationFrame(() => {
+        revealRaf = false;
+        revealVisibleElements();
+      });
+    },
+    { passive: true }
+  );
+  window.addEventListener("resize", revealVisibleElements, { passive: true });
+}
     function attachCardSpotlightListeners() {
       document.querySelectorAll(".game-card, .ops-card").forEach((card) => {
         card.onmousemove = (e) => {
